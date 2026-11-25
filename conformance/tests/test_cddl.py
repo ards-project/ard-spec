@@ -138,6 +138,16 @@ def _api_examples():
             yield "search-request", document
 
 
+class CddlToolTests(unittest.TestCase):
+    def test_a_tool_is_installed_when_required(self):
+        # CI sets ARD_REQUIRE_CDDL=1 so a failed tool install fails the run instead of
+        # skipping every CDDL test.
+        if os.environ.get("ARD_REQUIRE_CDDL") == "1":
+            self.assertIn("ruby", TOOLS, f"ARD_REQUIRE_CDDL=1 but the Ruby cddl tool wasn't found (found {sorted(TOOLS)})")
+        elif not TOOLS:
+            self.skipTest("no CDDL tool installed")
+
+
 @unittest.skipUnless(TOOLS, "no CDDL tool installed (gem install cddl, or cargo install cddl)")
 class CddlTests(unittest.TestCase):
     def assert_valid(self, start, document):
