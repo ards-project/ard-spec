@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "name": "revision A, before expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "APPLIES"
+    },
+    {
+      "name": "revision B, before expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-b.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "DOES NOT APPLY"
+    },
+    {
+      "name": "revision A, after expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-05T00:00:00Z",
+      "expect": "EXPIRED"
+    },
+    {
+      "name": "record edited after signing",
+      "entry": "negative/ard-tampered.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: signature"
+    },
+    {
+      "name": "vantage contradicts the envelope",
+      "entry": "negative/ard-vantage-mismatch.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: vantage"
+    },
+    {
+      "name": "record about a different artifact type",
+      "entry": "negative/ard-wrong-type.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: type"
+    },
+    {
+      "name": "signed by a key the issuer does not publish",
+      "entry": "negative/ard-unpinned-key.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: key"
+    },
+    {
+      "name": "client is ClaudeBot (observed)",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "agent": "ClaudeBot",
+      "expect": "APPLIES"
+    },
+    {
+      "name": "client is Bytespider (never observed)",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.json",
+      "now": "2026-12-03T20:00:00Z",
+      "agent": "Bytespider",
+      "expect": "NOT COVERED"
+    }
+  ]
+}
