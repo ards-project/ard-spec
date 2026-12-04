@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "1  A answers from its own read",
+      "response": "1-a-own-read.json",
+      "reads": "reads.json",
+      "expect": "CONSISTENT"
+    },
+    {
+      "name": "2  B merges A's result, keeps A as source",
+      "response": "2-b-merges-keeps-a.json",
+      "reads": "reads.json",
+      "expect": "CONSISTENT"
+    },
+    {
+      "name": "3  B names itself, reports A's 17:00 check",
+      "response": "3-b-merges-names-itself.json",
+      "reads": "reads-with-b.json",
+      "expect": "MISATTRIBUTED"
+    },
+    {
+      "name": "4  B re-reads the manifest, names itself",
+      "response": "4-b-rereads-names-itself.json",
+      "reads": "reads-with-b.json",
+      "expect": "CONSISTENT"
+    },
+    {
+      "name": "5  B re-scores, names itself, drops A's check",
+      "response": "5-b-reranks-drops-check.json",
+      "reads": "reads.json",
+      "expect": "CONSISTENT"
+    },
+    {
+      "name": "6  C relays B's merge, keeps A as source",
+      "response": "6-c-relays-keeps-a.json",
+      "reads": "reads.json",
+      "expect": "CONSISTENT"
+    },
+    {
+      "name": "7  C relays B's merge, names the relay B",
+      "response": "7-c-relays-names-b.json",
+      "reads": "reads.json",
+      "expect": "MISATTRIBUTED"
+    }
+  ]
+}

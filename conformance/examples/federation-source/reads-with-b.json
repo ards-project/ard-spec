@@ -1,0 +1,20 @@
+{
+  "reads": [
+    {
+      "registry": "https://registry-a.example/ard/",
+      "manifest": "https://tools.example.com/.well-known/ard.json",
+      "identifiers": [
+        "urn:air:tools.example.com:invoice-reader:mcp"
+      ],
+      "at": "2026-12-03T17:00:00Z"
+    },
+    {
+      "registry": "https://registry-b.example/ard/",
+      "manifest": "https://tools.example.com/.well-known/ard.json",
+      "identifiers": [
+        "urn:air:tools.example.com:invoice-reader:mcp"
+      ],
+      "at": "2026-12-03T17:20:00Z"
+    }
+  ]
+}
