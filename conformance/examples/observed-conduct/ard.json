@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:tools.example.com:invoice-reader:mcp",
+      "displayName": "Invoice Reader",
+      "type": "application/mcp-server-card+json",
+      "url": "https://tools.example.com/mcp/invoice-reader.json",
+      "description": "Reads uploaded invoices and returns structured line items.",
+      "representativeQueries": [
+        "extract the line items from this invoice",
+        "what is the total on the attached invoice"
+      ],
+      "trustManifest": {
+        "identity": "did:web:tools.example.com",
+        "identityType": "did",
+        "attestations": [
+          {
+            "type": "observed-conduct",
+            "vantage": "independently-observed",
+            "issuer": "did:web:observer.example",
+            "uri": "https://observer.example/records/tools.example.com/2026-12-03.json",
+            "mediaType": "application/json",
+            "digest": "sha256:188f42ab518c52daa15152db04935d322e5b74275453d6a19b42f08dedb6e90c"
+          }
+        ]
+      }
+    }
+  ]
+}

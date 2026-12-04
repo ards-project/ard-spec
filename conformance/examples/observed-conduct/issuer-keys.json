@@ -1,0 +1,13 @@
+{
+  "issuer": "did:web:observer.example",
+  "note": "TEST KEY for this example only. Its seed is SHA-256 of a public label (see make_fixture.py).",
+  "signedContent": "the bytes 'ard-example-observed-conduct-v1\\n' followed by the record without its signature member, serialized as JSON with sorted keys, no whitespace, UTF-8",
+  "keys": [
+    {
+      "kid": "observer-example-test-1",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "sTZMCuIonYvVJzEujeNNbd0P_26EhoHG-djah-kEmZA"
+    }
+  ]
+}

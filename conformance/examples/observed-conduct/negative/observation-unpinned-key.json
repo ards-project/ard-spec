@@ -1,0 +1,44 @@
+{
+  "subject": {
+    "identifier": "urn:air:tools.example.com:invoice-reader:mcp",
+    "type": "application/mcp-server-card+json",
+    "url": "https://tools.example.com/mcp/invoice-reader.json",
+    "artifactDigest": "sha256:5610f92fb87009ad9f2a6ce25e18df30c7846ac164c417e8ab68a1496758a232"
+  },
+  "issuer": "did:web:observer.example",
+  "vantage": "independently-observed",
+  "observedAt": "2026-12-03T17:05:00Z",
+  "expiresAt": "2026-12-04T17:05:00Z",
+  "method": "The observer requested the url once per identity from its own network, sending each identity's published user agent, and compared status and body digest.",
+  "identities": [
+    {
+      "name": "browser",
+      "status": 200,
+      "bodyDigest": "sha256:5610f92fb87009ad9f2a6ce25e18df30c7846ac164c417e8ab68a1496758a232"
+    },
+    {
+      "name": "GPTBot",
+      "status": 200,
+      "bodyDigest": "sha256:5610f92fb87009ad9f2a6ce25e18df30c7846ac164c417e8ab68a1496758a232"
+    },
+    {
+      "name": "ClaudeBot",
+      "status": 403
+    },
+    {
+      "name": "PerplexityBot",
+      "status": 402,
+      "challenge": {
+        "asksFor": "payment",
+        "priceQuoted": "0.01 USD"
+      }
+    }
+  ],
+  "sameForEveryIdentity": false,
+  "limits": "Each identity was named by user agent from the observer's network. An operator's own crawler that proves its identity may be treated differently.",
+  "signature": {
+    "alg": "Ed25519",
+    "kid": "observer-example-test-2",
+    "value": "xKhEgMbfyQlxsN3bvB7kfXRZq7B_35waqxImQEun8gFAj5Lvt7cFRoc8xFNwE3plVYKU51qGw9CbKgDTwTlODw"
+  }
+}
