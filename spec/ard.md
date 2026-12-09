@@ -186,7 +186,7 @@ Identity binding, compliance attestations, provenance, and cryptographic signatu
 
 #### 4.5.1 Publisher Authority Binding
 
-The cryptographic trust domain asserted in `trustManifest.identity` MUST align with the `<publisher>` domain embedded in the entry's discovery identifier (Appendix C). This is ARD's defense against namespace squatting: an entry claiming `urn:air:google.com:...` is rejected by a verifying registry unless it can produce a verifiable attestation issued by `google.com`. The discovery identifier and the security principal are otherwise decoupled — the former is a stable searchable handle, the latter a dynamic cryptographic credential.
+The cryptographic trust domain asserted in `trustManifest.identity` MUST align with the `<publisher>` domain embedded in the entry's discovery identifier (Appendix C). The trust domain aligns with the publisher only when the two are the same domain: both are compared as lowercase ASCII A-labels, so an internationalised domain name is converted before the comparison. A subdomain does not align. Subdomains such as `dev.acme.com`, staging hosts, and vendor-hosted or multi-tenant hosts often run at a lower trust level than `acme.com`, and must not be able to publish under its namespace. A subdomain that is its own trust domain publishes under its own name, as in `urn:air:prod.acme.com:weather`, or is delegated by the publisher at the key, DID, or trust bundle layer. Exact matching also means a verifier needs no Public Suffix List. For example, with the identifier `urn:air:acme.com:weather`, the identities `spiffe://acme.com/ns/prod/sa/weather` and `did:web:acme.com` align, while `spiffe://prod.acme.com/ns/prod/sa/weather` and `spiffe://acme.com.evil.example/...` do not. This is ARD's defense against namespace squatting: an entry claiming `urn:air:google.com:...` is rejected by a verifying registry unless it can produce a verifiable attestation issued by `google.com`. The discovery identifier and the security principal are otherwise decoupled — the former is a stable searchable handle, the latter a dynamic cryptographic credential.
 
 #### 4.5.2 Verification
 
@@ -583,7 +583,7 @@ npx ajv-cli validate -s spec/schemas/ard-entry.schema.json -d path/to/entry.json
 Beyond structural validity, conformance checks the following:
 
 * `representativeQueries` is present and contains 2–5 examples (§4.2) — **warning**, not error: an entry that omits it or supplies a different count still validates structurally, but is flagged, since it will not be found by search.
-* The URN publisher domain MUST align with `trustManifest.identity` (§4.5.1).
+* The URN publisher domain MUST align with `trustManifest.identity`, as defined in §4.5.1 (the trust domain is the publisher domain itself, compared as lowercase A-labels; a subdomain does not align).
 * `capabilities` are treated as structured filter tokens (§5.3.1).
 
 ### D.3 The Registry REST API Specification (OpenAPI)
