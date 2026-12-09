@@ -80,7 +80,7 @@ When checking an ARD manifest (`ard.json`), the tool executes the following vali
 * **JSON Structural Integrity**: Parses the manifest payload to ensure it is valid, uncorrupted JSON.
 * **JSON Schema Draft 2020-12 Conformance**: If the Python `jsonschema` library is installed (`pip install jsonschema`), the tool validates the document against `ArdManifest` and then every entry against `ArdEntry`, both from the authoritative [ard-entry.schema.json](../spec/schemas/ard-entry.schema.json).
 * **Strict URN Pattern Matching**: Enforces that each entry's `identifier` adheres strictly to the domain-anchored URN namespace format defined in the spec:
-  `urn:air:<publisher>:<namespace>:<agent-name>` (RFC 8141).
+  `urn:air:<publisher>:<name>[:<kind>]` (RFC 8141, Appendix C).
 * **Value-or-Reference Delivery**: Enforces the mutual exclusivity constraint of the specification. Each entry **MUST** contain precisely one of either `"url"` (remote reference) or `"data"` (embedded payload), and will fail if both or neither are provided.
 * **Media Type Diagnostics**:
   * Accepts the standard discovery media types without a diagnostic.
@@ -93,7 +93,7 @@ When checking an ARD manifest (`ard.json`), the tool executes the following vali
   * Warns when `"representativeQueries"` is **absent** — the semantic index is built from it, so such an entry is a valid catalog entry but not a discoverable ARD entry.
   * Warns when it is present but does not contain **2 to 5** natural-language queries.
   * Verifies that standard properties (`entries`, `displayName`, `type`) are correctly typed. ARD requires only `entries` at the top level; other root members are transport-defined, and the tool reports them without failing.
-* **Legacy Field Detection**: Warns (does not fail) on a `"collections"` root property, removed under **ADR-0003**. ARD ignores unrecognized top-level members, so its presence does not invalidate the manifest.
+* **Legacy Field Detection**: Warns (does not fail) on a `"collections"` root property, since removed. ARD ignores unrecognized top-level members, so its presence does not invalidate the manifest.
 
 ---
 

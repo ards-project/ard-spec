@@ -25,9 +25,13 @@ STANDARD_MEDIA_TYPES = (
     "application/agent-card+json",
     "application/a2a-agent-card+json",
     "application/mcp-server-card+json",
+    "application/agent-skills+json",
+    "application/agent-skills+md",
     "application/agent-skills+zip",
     "application/agent-skills+gzip",
     'text/markdown; profile="urn:air:agent-skills"',
+    "application/agent-plugins+zip",
+    "application/agent-plugins+gzip",
     "application/ai-registry",
     "application/ai-registry+json",
 )
@@ -69,7 +73,7 @@ MALFORMED_MEDIA_TYPES = (
 
 def _entry(media_type, index):
     return {
-        "identifier": f"urn:air:media-types.test:fixture:entry-{index}",
+        "identifier": f"urn:air:media-types.test:fixture/entry-{index}",
         "displayName": f"Media type fixture {index}",
         "type": media_type,
         "url": f"https://media-types.test/artifacts/{index}",
