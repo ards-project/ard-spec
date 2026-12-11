@@ -142,40 +142,29 @@ search-response = {
   ? pageToken: tstr
 }
 
+; `score` and `source` are written BEFORE the unwrap, and must stay there.
+; CatalogEntry ends in `* text => any`, and a map entry written after a group
+; whose last entry is a wildcard is never reached: the wildcard takes the
+; remaining members and the match does not back up. Writing score and source
+; after `result-entry-fields` rejects a valid result, measured with the
+; reference Ruby tool (gem 0.12.14) here and on a two-rule probe, where the
+; same swap passes once CatalogEntry's wildcard is removed.
 search-result-item = {
-  result-entry-fields,
   score: 0..100, ; Semantic relevance score
   source: tstr,  ; Registry base URL
-  * tstr => any
+  result-entry-fields
 }
 
-; The descriptive terms a result may carry. A result is a projection of an entry
-; rather than an entry (§5.3.2), so results keep their own list and ard-entry
-; does not use it. This is the one member list in this file still restated by
-; hand: `version` and `updatedAt` below are also named by CatalogEntry, so if
-; results ever unwrap it too, they have to come out of here first, since an
-; unwrap admits no duplicate member.
-result-entry-descriptive = (
-  ? description: tstr,
-  ? tags: [* tstr],
-  ? capabilities: [* tstr],
-  ? representativeQueries: [* tstr],
-  ? version: tstr,
-  ? updatedAt: tstr,
-  ? metadata: {* tstr => (tstr / int / float / bool / null)},
-  ? trustManifest: trust-manifest
-)
+result-entry = { result-entry-fields }
 
-result-entry = { result-entry-fields, * tstr => any }
-
-result-entry-fields = (
-  identifier: tstr,
-  ? displayName: tstr,
-  ? type: tstr,
-  ? url: tstr,
-  ? data: {* tstr => any},
-  result-entry-descriptive
-)
+; A result is an AI Catalog catalog entry (§5.3.2, ADR-0012). It unwraps
+; CatalogEntry instead of restating its members, so this grammar cannot drift
+; from AI Catalog's, and a result carries what a catalog entry requires:
+; `identifier`, `type` and exactly one of `url` or `data`. CatalogEntry's own
+; trailing wildcard keeps a result open, so ARD terms it does not name
+; (`capabilities`, `representativeQueries`, `metadata`, `trustManifest`) are
+; admitted here unconstrained; `ard-entry` types them (§4.2).
+result-entry-fields = ( ~CatalogEntry )
 
 registry-referral = {
   identifier: tstr,
@@ -185,8 +174,8 @@ registry-referral = {
   * tstr => any
 }
 
-; In search and list results a registry returns the terms useful for selecting
-; among results and MAY omit any other; only `identifier` is required.
+; A list item is the same catalog entry a search result is, without `score` and
+; `source` (§5.3.3).
 
 list-response = {
   items: [* result-entry],

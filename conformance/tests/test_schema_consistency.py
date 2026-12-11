@@ -24,6 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((REPO_ROOT / "spec" / "schemas" / "ard-entry.schema.json").read_text(encoding="utf-8"))["$defs"]
 CDDL = (REPO_ROOT / "spec" / "schemas" / "ard.cddl").read_text(encoding="utf-8")
 AI_CATALOG_CDDL = (REPO_ROOT / "spec" / "schemas" / "ai-catalog.cddl").read_text(encoding="utf-8")
+OPENAPI = (REPO_ROOT / "spec" / "schemas" / "ard.openapi.yaml").read_text(encoding="utf-8")
 MEMBER = re.compile(r'^(\?\s*)?"?([@\w]+)"?\s*(?:\^\s*)?(?::|=>)\s*(.*?),?$')
 
 # The entry's JSON Schema and its CDDL do not agree, and these are the only places
@@ -77,6 +78,35 @@ def _group_choice(name, text, source):
     if found is None:
         raise AssertionError(f"rule {name} in {source} has no group choice")
     return sorted(found.groups())
+
+
+def _openapi_result_required(name):
+    """The `required` list of the result schema `name` in ard.openapi.yaml.
+
+    Read with a regular expression rather than a YAML parser: the suite runs under
+    `python3 -S`, so it may import nothing outside the standard library. The list taken
+    is the first one after the schema's `$ref` to EntryFields, which is the item's own.
+    """
+    block = re.search(r"^    " + re.escape(name) + r":\n(.*?)(?=^    \S)", OPENAPI, re.S | re.M)
+    if block is None:
+        raise AssertionError(f"schema {name} not found in ard.openapi.yaml")
+    text = block.group(1)
+    anchor = text.find("$defs/EntryFields'")
+    if anchor < 0:
+        raise AssertionError(f"schema {name} no longer references EntryFields")
+    found = re.search(r"^(\s*)required:\n((?:\1  - \w+\n)+)", text[anchor:], re.M)
+    if found is None:
+        raise AssertionError(f"schema {name} has no required list after its EntryFields reference")
+    return sorted(re.findall(r"- (\w+)", found.group(2)))
+
+
+# The url-or-data choice as the two result schemas write it. CatalogEntry states it as a
+# CDDL group choice, which JSON Schema has no equivalent of, so it is spelled out twice.
+POINTER_CHOICE = re.compile(
+    r"oneOf:\n"
+    r"\s*- required: \[url\]\n\s*not:\n\s*required: \[data\]\n"
+    r"\s*- required: \[data\]\n\s*not:\n\s*required: \[url\]"
+)
 
 
 def _schema(obj):
@@ -143,6 +173,28 @@ class SchemaConsistencyTests(unittest.TestCase):
             SCHEMA["EntryFields"].get("additionalProperties") is True,
             "EntryFields is no longer open, so E3's extras would now be rejected",
         )
+
+    def test_result_requirements_match_catalog_entry(self):
+        # ADR-0012: a result is a CatalogEntry. ard.cddl says so with an unwrap, which
+        # cannot drift; the OpenAPI restates the same requirement by hand, so this is
+        # where that restatement is pinned. A required member added to CatalogEntry
+        # fails here until the OpenAPI follows.
+        catalog = _members("CatalogEntry", AI_CATALOG_CDDL, "ai-catalog.cddl")
+        required = sorted(name for name, (is_required, _) in catalog.items() if is_required)
+        self.assertEqual(required, ["identifier", "type"], "CatalogEntry's required members changed")
+        self.assertEqual(
+            _group_choice("CatalogEntry", AI_CATALOG_CDDL, "ai-catalog.cddl"),
+            ["data", "url"],
+            "CatalogEntry no longer carries the url/data choice",
+        )
+        self.assertEqual(_openapi_result_required("SearchResultItem"), sorted(required + ["score", "source"]))
+        self.assertEqual(_openapi_result_required("ListResponse"), required)
+        self.assertEqual(len(POINTER_CHOICE.findall(OPENAPI)), 2, "both result schemas need the url/data choice")
+
+    def test_results_unwrap_catalog_entry(self):
+        # The grammar side of the same decision: the result group is the unwrap alone, so
+        # no member list sits beside it to drift. Restating one fails here.
+        self.assertRegex(CDDL, r"(?m)^result-entry-fields = \( ~CatalogEntry \)$", "the result group is no longer the bare unwrap")
 
     def test_trust_manifest(self):
         self.assert_same(_schema(SCHEMA["TrustManifest"]), _rule("trust-manifest"))

@@ -32,8 +32,16 @@ CDDL_FILE = REPO_ROOT / "spec" / "schemas" / "ard.cddl"
 AI_CATALOG_CDDL = REPO_ROOT / "spec" / "schemas" / "ai-catalog.cddl"
 
 # The Rust tool rejects every map built with ~ (anweiss/cddl #65), so rules whose
-# maps unwrap CatalogEntry are checked by the Ruby tool only.
-UNWRAP_RULES = {"ard-manifest", "ard-entry"}
+# maps unwrap CatalogEntry are checked by the Ruby tool only. Results unwrap it too
+# (ADR-0012), which reaches the two response rules that carry them.
+UNWRAP_RULES = {
+    "ard-manifest",
+    "ard-entry",
+    "result-entry",
+    "search-result-item",
+    "search-response",
+    "list-response",
+}
 SPEC_FILE = REPO_ROOT / "spec" / "ard.md"
 EXAMPLES = sorted((REPO_ROOT / "conformance" / "examples").glob("**/*.json"))
 VALID_ID = "urn:air:example.com:finance/agent:mcp"
@@ -283,6 +291,56 @@ class CddlTests(unittest.TestCase):
         # Neither url nor data: CatalogEntry's group choice requires one.
         bare = {k: v for k, v in _entry().items() if k != "url"}
         self.assert_invalid("ard-entry", bare)
+
+    def test_result_is_a_catalog_entry(self):
+        # ADR-0012: result-entry-fields is `~CatalogEntry`, so a result carries what a
+        # catalog entry requires and nothing less. The three rejections are the rule:
+        # without them the unwrap would be indistinguishable from the member list it
+        # replaced, which required only `identifier`.
+        self.assert_valid("result-entry", _entry())
+        data_only = {k: v for k, v in _entry().items() if k != "url"}
+        self.assert_valid("result-entry", {**data_only, "data": {"name": "inline"}})
+        self.assert_valid("result-entry", _entry(description="x", tags=["a"], version="1.0.0"))
+        self.assert_valid("result-entry", _entry(**{"okf:taxonomy": "us-gaap"}))
+        self.assert_invalid("result-entry", {"identifier": VALID_ID})
+        self.assert_invalid("result-entry", data_only)
+        self.assert_invalid("result-entry", _entry(identifier=7))
+
+    def test_search_result_keeps_score_and_source_before_the_unwrap(self):
+        # CatalogEntry ends in `* text => any`, and a member written after a group whose
+        # last entry is a wildcard is never reached, so reordering search-result-item
+        # rejects a valid result. This asserts the order holds and that both members are
+        # still required and still typed.
+        self.assertRegex(
+            CDDL_FILE.read_text(encoding="utf-8"),
+            r"search-result-item = \{\n\s*score:[^\n]*\n\s*source:[^\n]*\n\s*result-entry-fields\n\}",
+            "score and source must stay ahead of result-entry-fields",
+        )
+        result = dict(_entry(), score=95, source="https://registry.example/api/v1/")
+        self.assert_valid("search-result-item", result)
+        self.assert_invalid("search-result-item", {k: v for k, v in result.items() if k != "score"})
+        self.assert_invalid("search-result-item", {k: v for k, v in result.items() if k != "source"})
+        self.assert_invalid("search-result-item", {**result, "score": "high"})
+        self.assert_invalid("search-result-item", {**result, "score": 101})
+        self.assert_invalid("search-result-item", {"identifier": VALID_ID, "score": 95, "source": "https://r.example/"})
+
+    def test_a_member_after_a_trailing_wildcard_is_unreachable(self):
+        # Why the order above is required, isolated: the cause is the wildcard at the end
+        # of the referenced group, not the unwrap and not CatalogEntry's group choice.
+        # A member written before it matches; the same member written after it does not.
+        cases = [
+            ("m = { a: tstr }", "{ ~m, z: int }", True),
+            ("m = { a: tstr }", "{ z: int, ~m }", True),
+            ("m = { a: tstr, * tstr => any }", "{ ~m, z: int }", False),
+            ("m = { a: tstr, * tstr => any }", "{ z: int, ~m }", True),
+            ("m = ( a: tstr, * tstr => any )", "{ m, z: int }", False),
+        ]
+        for kind in self._kinds("probe", tools=["ruby"]):
+            for rule, shape, expected in cases:
+                with self.subTest(tool=kind, rule=rule, shape=shape):
+                    grammar = f"start = r\nr = {shape}\n{rule}\n"
+                    valid, output = _validate_grammar(kind, grammar, {"a": "x", "z": 1})
+                    self.assertEqual(valid, expected, output)
 
     def test_identifier_pattern(self):
         for identifier in ("urn:air:example.com:weather", VALID_ID, "urn:air:example.com:a%2Fb"):
