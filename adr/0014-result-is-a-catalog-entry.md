@@ -28,9 +28,9 @@ answered here. The nearer record on results is [ADR-0002](0002-registry-search-p
 the response as "returning standard catalog entries wrapped in a `results` array". This decision closes the gap those
 two leave rather than reversing either.
 
-Two things in ADR-0010 cut against a strict reading of it, and a reviewer will find them. Its title and Summary say
-"loose coupling" and "at least for now", and the example AIR in its own Example section carries `identifier` and `type`
-and neither `url` nor `data`, so that example does not conform to the requirement adopted here.
+Two things in ADR-0010 cut against a strict reading of it. Its title and Summary say "loose coupling" and "at least
+for now", and the example AIR in its own Example section carries `identifier` and `type` and neither `url` nor
+`data`, so that example does not conform to the requirement adopted here.
 
 This is gap G2 in [issue 117](https://github.com/ards-project/ard-spec/issues/117).
 
