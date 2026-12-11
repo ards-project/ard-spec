@@ -26,44 +26,22 @@ ard-manifest = {
 ; not every catalog entry is an ARD entry.
 
 ard-entry = {
-  ard-entry-required,
-  content-delivery, ; strict value-or-reference
-  ard-entry-descriptive,
-  * tstr => any     ; terms from namespaces declared in @context remain valid
+  ard-entry-local,
+  ~CatalogEntry
 }
 
-; The url/data choice sits at map level, as AI Catalog's CatalogEntry has it.
-; Nested inside ard-entry-required it is valid CDDL that the reference cddl tool
-; cannot process. The trailing wildcard also matches the other member, so this
-; grammar admits an entry with both; the JSON Schema and §4.3 reject it.
-
-ard-entry-required = (
-  identifier: urn-air,
-  displayName: tstr,
-  type: tstr        ; IANA Media Type (e.g. application/mcp-server-card+json)
-)
-
-; urn:air:<publisher>:<name>[:<kind>] (Appendix C), the same pattern as the
-; JSON Schema. RFC 8610 .regexp uses XSD regular expressions, which match the
-; whole string.
-urn-air = tstr .regexp "urn:air:[a-zA-Z0-9.\\-]+:([a-zA-Z0-9._~!$&'()*+,;=@/\\-]|%[0-9a-fA-F]{2})+(:([a-zA-Z0-9._~!$&'()*+,;=@/\\-]|%[0-9a-fA-F]{2})+)?"
-
-ard-entry-descriptive = (
+; The terms AI Catalog's CatalogEntry does not name. Everything it does name,
+; identifier, displayName, type, url, data, description, tags, version and
+; updatedAt, comes from spec/schemas/ai-catalog.cddl through the unwrap above,
+; so this grammar cannot drift from AI Catalog's. An unwrap admits no duplicate,
+; required or optional, so no member below may also appear in CatalogEntry.
+ard-entry-local = (
   ? "@context" ^ => json-ld-context, ; cut, so the wildcard can't take a bad value
   ? "@id" ^ => tstr,
-  ? description: tstr,
-  ? tags: [* tstr],
   ? capabilities: [* tstr],
-  ? representativeQueries: [* tstr], ; RECOMMENDED; conformance tester warns if absent or count is not 2-5
-  ? version: tstr,
-  ? updatedAt: tstr, ; ISO 8601 timestamp
+  ? representativeQueries: [* tstr],
   ? metadata: {* tstr => (tstr / int / float / bool / null)},
   ? trustManifest: trust-manifest
-)
-
-content-delivery = (
-  url: tstr //
-  data: {* tstr => any}
 )
 
 json-ld-context = tstr / {* tstr => any} / [* any]
@@ -170,6 +148,19 @@ search-result-item = {
   source: tstr,  ; Registry base URL
   * tstr => any
 }
+
+; The descriptive terms a result may carry. result-entry keeps its own list
+; because a result is a projection of an entry, not an entry (§5.3.2).
+ard-entry-descriptive = (
+  ? description: tstr,
+  ? tags: [* tstr],
+  ? capabilities: [* tstr],
+  ? representativeQueries: [* tstr],
+  ? version: tstr,
+  ? updatedAt: tstr,
+  ? metadata: {* tstr => (tstr / int / float / bool / null)},
+  ? trustManifest: trust-manifest
+)
 
 result-entry = { result-entry-fields, * tstr => any }
 

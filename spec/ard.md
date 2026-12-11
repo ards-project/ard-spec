@@ -569,7 +569,16 @@ The ARD entry — its required terms, the value-or-reference rule, and the `trus
 
 * **Authoritative schema**: [`spec/schemas/ard-entry.schema.json`](schemas/ard-entry.schema.json) — defines `ArdEntry` and `ArdManifest` (the `/.well-known/ard.json` document, §5.1).
 * **Base context**: [`spec/schemas/ard.context.jsonld`](schemas/ard.context.jsonld) — the initial expansion context of §4.1, served at `https://agenticresourcediscovery.org/context/v1`.
-* **Structural grammar (CDDL, RFC 8610)**: [`spec/schemas/ard.cddl`](schemas/ard.cddl)
+* **Structural grammar (CDDL, RFC 8610)**: [`spec/schemas/ard.cddl`](schemas/ard.cddl), with [`spec/schemas/ai-catalog.cddl`](schemas/ai-catalog.cddl)
+
+`ard.cddl` defines `ard-entry` as `{ ard-entry-local, ~CatalogEntry }`, an unwrap of AI Catalog's own `CatalogEntry` rule, so that the grammar cannot drift from the catalog entry core ARD builds on (ADR-0010). `ard-entry-local` names only the terms AI Catalog does not, because RFC 8610 admits no duplicate member through an unwrap. `ai-catalog.cddl` is a pinned copy of AI Catalog's grammar, since RFC 8610 has no import mechanism, and the two files are validated together:
+
+```bash
+cat spec/schemas/ard.cddl spec/schemas/ai-catalog.cddl > /tmp/ard-full.cddl
+cddl /tmp/ard-full.cddl validate path/to/entry.json
+```
+
+The JSON Schema remains authoritative where the two disagree. Two disagreements are open decisions, not oversights, and are stated as exceptions E1 and E2 in `conformance/tests/test_schema_consistency.py`: the JSON Schema pins `identifier` to the `urn:air` pattern of Appendix C while `CatalogEntry` types it `text` ([issue 112](https://github.com/ards-project/ard-spec/issues/112)), and `ArdEntry` requires `displayName` while `CatalogEntry` leaves it optional.
 
 Note that the schema sets `additionalProperties: true` by design. Terms drawn from namespaces declared in an entry's `@context` (§4.1) are valid and become filter dimensions; a closed schema would defeat the extension mechanism. The `trustManifest` envelope is likewise open — ARD reads only `identity` (§4.5).
 

@@ -13,6 +13,9 @@ Both install a binary named `cddl`, so every `cddl` on PATH is probed, plus the
 default cargo and gem locations, and one shadowing the other is still found.
 
 With neither installed the tests skip, so the zero-dependency suite still passes.
+
+The Ruby tool runs with support/cddl_rb_group_choice.rb loaded, which fixes its crash
+on a group choice inside a named or unwrapped group (gem 0.12.14 only).
 """
 
 import json
@@ -26,9 +29,25 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CDDL_FILE = REPO_ROOT / "spec" / "schemas" / "ard.cddl"
+AI_CATALOG_CDDL = REPO_ROOT / "spec" / "schemas" / "ai-catalog.cddl"
+
+# The Rust tool rejects every map built with ~ (anweiss/cddl #65), so rules whose
+# maps unwrap CatalogEntry are checked by the Ruby tool only.
+UNWRAP_RULES = {"ard-manifest", "ard-entry"}
 SPEC_FILE = REPO_ROOT / "spec" / "ard.md"
 EXAMPLES = sorted((REPO_ROOT / "conformance" / "examples").glob("**/*.json"))
 VALID_ID = "urn:air:example.com:finance/agent:mcp"
+RUBY_SUPPORT = Path(__file__).resolve().parent / "support"
+
+
+def _run(kind, command, timeout):
+    env = os.environ.copy()
+    if kind == "ruby":
+        # RUBYOPT splits on whitespace, so the patch goes on RUBYLIB by directory and
+        # is required by name, which works from a checkout whose path has a space.
+        env["RUBYLIB"] = os.pathsep.join(p for p in (str(RUBY_SUPPORT), env.get("RUBYLIB", "")) if p)
+        env["RUBYOPT"] = f"{env.get('RUBYOPT', '')} -rcddl_rb_group_choice".strip()
+    return subprocess.run(command, capture_output=True, text=True, timeout=timeout, env=env)
 
 
 def _candidates():
@@ -65,7 +84,14 @@ TOOLS = _find_tools()
 
 def _grammar(start):
     text = CDDL_FILE.read_text(encoding="utf-8")
-    return re.sub(r"^start = .*$", f"start = {start}", text, count=1, flags=re.M)
+    text = re.sub(r"^start = .*$", f"start = {start}", text, count=1, flags=re.M)
+    # ard-entry unwraps CatalogEntry, which lives in ai-catalog.cddl, so the two files
+    # are validated together. AI Catalog types updatedAt as tdate, which RFC 8610
+    # defines as CBOR tag 0 around a string. JSON has no tags, so for the JSON
+    # instances checked here a tdate is its string; the Ruby tool otherwise rejects
+    # every JSON updatedAt.
+    catalog = re.sub(r"\btdate\b", "tstr", AI_CATALOG_CDDL.read_text(encoding="utf-8"))
+    return text + "\n" + catalog
 
 
 _COMPILED = {}
@@ -79,7 +105,7 @@ def _compile(kind, grammar):
             command = [TOOLS[kind], "compile-cddl", "--cddl", str(grammar)]
         else:
             command = [TOOLS[kind], str(grammar), "generate"]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        result = _run(kind, command, 60)
         _COMPILED[key] = (result.returncode == 0, result.stdout + result.stderr)
     compiled, output = _COMPILED[key]
     if not compiled:
@@ -87,9 +113,13 @@ def _compile(kind, grammar):
 
 
 def _validate(kind, start, document):
+    return _validate_grammar(kind, _grammar(start), document)
+
+
+def _validate_grammar(kind, text, document):
     with tempfile.TemporaryDirectory() as temp_dir:
         grammar = Path(temp_dir) / "ard.cddl"
-        grammar.write_text(_grammar(start), encoding="utf-8")
+        grammar.write_text(text, encoding="utf-8")
         _compile(kind, grammar)
         instance = Path(temp_dir) / "instance.json"
         instance.write_text(json.dumps(document), encoding="utf-8")
@@ -97,7 +127,7 @@ def _validate(kind, start, document):
             command = [TOOLS[kind], "validate", "--cddl", str(grammar), "--json", str(instance)]
         else:
             command = [TOOLS[kind], str(grammar), "validate", str(instance)]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        result = _run(kind, command, 30)
     output = result.stdout + result.stderr
     # The Rust tool exits 0 either way, so both tools are read by their messages.
     if kind == "rust":
@@ -150,17 +180,22 @@ class CddlToolTests(unittest.TestCase):
 
 @unittest.skipUnless(TOOLS, "no CDDL tool installed (gem install cddl, or cargo install cddl)")
 class CddlTests(unittest.TestCase):
+    def _kinds(self, start, tools=None):
+        kinds = [kind for kind in (tools or TOOLS) if kind in TOOLS]
+        if start in UNWRAP_RULES:
+            kinds = [kind for kind in kinds if kind != "rust"]
+        if not kinds:
+            self.skipTest(f"no installed cddl tool can check {start} (found {', '.join(sorted(TOOLS))})")
+        return kinds
+
     def assert_valid(self, start, document):
-        for kind in TOOLS:
+        for kind in self._kinds(start):
             with self.subTest(tool=kind):
                 valid, output = _validate(kind, start, document)
                 self.assertTrue(valid, output)
 
     def assert_invalid(self, start, document, tools=None):
-        kinds = [kind for kind in (tools or TOOLS) if kind in TOOLS]
-        if not kinds:
-            self.skipTest(f"needs the {', '.join(tools)} cddl tool, found {', '.join(sorted(TOOLS))}")
-        for kind in kinds:
+        for kind in self._kinds(start, tools):
             with self.subTest(tool=kind):
                 valid, output = _validate(kind, start, document)
                 self.assertFalse(valid, output)
@@ -225,14 +260,46 @@ class CddlTests(unittest.TestCase):
         }
         self.assert_valid("registry-referral", referral)
 
+    def test_group_choice_inside_a_named_group(self):
+        # The shape that crashed the unpatched Ruby tool, from its own test_murray.
+        # CatalogEntry's (url: text // data: any) reaches it through ard-entry's unwrap.
+        grammar = "start = a\na = { b }\nb = ( (x: int // y: int), z: int )\n"
+        cases = [({"x": 2, "z": 1}, True), ({"y": 1, "z": 2}, True), ({"z": 1}, False), ({}, False)]
+        for kind in TOOLS:
+            for document, expected in cases:
+                with self.subTest(tool=kind, document=document):
+                    valid, output = _validate_grammar(kind, grammar, document)
+                    self.assertEqual(valid, expected, output)
+
+    def test_entry_members_come_from_catalog_entry(self):
+        # The unwrap is what makes these members exist at all: ard.cddl alone names
+        # none of them. CatalogEntry's own wildcard keeps the entry open.
+        self.assert_valid("ard-entry", _entry(description="x", tags=["a"], version="1.0.0"))
+        self.assert_valid("ard-entry", _entry(updatedAt="2026-03-15T10:00:00Z"))
+        self.assert_valid("ard-entry", _entry(publisher={"identifier": "example.com", "displayName": "Example"}))
+        self.assert_valid("ard-entry", _entry(**{"okf:taxonomy": "us-gaap"}))
+        self.assert_invalid("ard-entry", _entry(tags="a"))
+        self.assert_invalid("ard-entry", _entry(publisher={"identifier": "example.com"}))
+        # Neither url nor data: CatalogEntry's group choice requires one.
+        bare = {k: v for k, v in _entry().items() if k != "url"}
+        self.assert_invalid("ard-entry", bare)
+
     def test_identifier_pattern(self):
         for identifier in ("urn:air:example.com:weather", VALID_ID, "urn:air:example.com:a%2Fb"):
             with self.subTest(identifier=identifier):
                 self.assert_valid("ard-entry", _entry(identifier=identifier))
-        # The Rust tool doesn't anchor .regexp, so only the reference tool can reject these.
+
+    def test_cddl_no_longer_constrains_the_identifier(self):
+        # Exception E1 of test_schema_consistency.py, asserted at the tool: CatalogEntry
+        # types identifier as `text`, and an unwrap admits no duplicate member, so
+        # ard.cddl cannot restate it as urn-air. These three identifiers are rejected by
+        # ard-entry.schema.json (Appendix C) and accepted by the CDDL. Whether ARD keeps
+        # the pattern is ards-project/ard-spec issue 112; the pattern's own coverage,
+        # against the JSON Schema and the conformance tool, is in test_urn_identifiers.py.
+        # Restoring a constraint to ard.cddl fails here, which is how E1 gets revisited.
         for identifier in ("urn:air:example.com:a:b:c", "urn:air:example.com", "https://example.com/agent"):
             with self.subTest(identifier=identifier):
-                self.assert_invalid("ard-entry", _entry(identifier=identifier), tools=("ruby",))
+                self.assert_valid("ard-entry", _entry(identifier=identifier))
 
 
 if __name__ == "__main__":
