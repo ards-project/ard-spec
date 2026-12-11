@@ -157,7 +157,7 @@ search-result-item = {
 
 result-entry = { result-entry-fields }
 
-; A result is an AI Catalog catalog entry (§5.3.2, ADR-0012). It unwraps
+; A result is an AI Catalog catalog entry (§5.3.2, ADR-0014). It unwraps
 ; CatalogEntry instead of restating its members, so this grammar cannot drift
 ; from AI Catalog's, and a result carries what a catalog entry requires:
 ; `identifier`, `type` and exactly one of `url` or `data`. CatalogEntry's own

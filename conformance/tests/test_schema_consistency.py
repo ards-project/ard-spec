@@ -175,7 +175,7 @@ class SchemaConsistencyTests(unittest.TestCase):
         )
 
     def test_result_requirements_match_catalog_entry(self):
-        # ADR-0012: a result is a CatalogEntry. ard.cddl says so with an unwrap, which
+        # ADR-0014: a result is a CatalogEntry. ard.cddl says so with an unwrap, which
         # cannot drift; the OpenAPI restates the same requirement by hand, so this is
         # where that restatement is pinned. A required member added to CatalogEntry
         # fails here until the OpenAPI follows.

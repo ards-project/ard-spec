@@ -33,7 +33,7 @@ AI_CATALOG_CDDL = REPO_ROOT / "spec" / "schemas" / "ai-catalog.cddl"
 
 # The Rust tool rejects every map built with ~ (anweiss/cddl #65), so rules whose
 # maps unwrap CatalogEntry are checked by the Ruby tool only. Results unwrap it too
-# (ADR-0012), which reaches the two response rules that carry them.
+# (ADR-0014), which reaches the two response rules that carry them.
 UNWRAP_RULES = {
     "ard-manifest",
     "ard-entry",
@@ -293,7 +293,7 @@ class CddlTests(unittest.TestCase):
         self.assert_invalid("ard-entry", bare)
 
     def test_result_is_a_catalog_entry(self):
-        # ADR-0012: result-entry-fields is `~CatalogEntry`, so a result carries what a
+        # ADR-0014: result-entry-fields is `~CatalogEntry`, so a result carries what a
         # catalog entry requires and nothing less. The three rejections are the rule:
         # without them the unwrap would be indistinguishable from the member list it
         # replaced, which required only `identifier`.

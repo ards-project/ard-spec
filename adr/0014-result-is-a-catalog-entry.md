@@ -1,4 +1,4 @@
-# ADR-0012: A Search or List Result Is an AI Catalog Catalog Entry
+# ADR-0014: A Search or List Result Is an AI Catalog Catalog Entry
 
 ## Status
 Proposed
