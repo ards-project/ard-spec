@@ -149,9 +149,13 @@ search-result-item = {
   * tstr => any
 }
 
-; The descriptive terms a result may carry. result-entry keeps its own list
-; because a result is a projection of an entry, not an entry (§5.3.2).
-ard-entry-descriptive = (
+; The descriptive terms a result may carry. A result is a projection of an entry
+; rather than an entry (§5.3.2), so results keep their own list and ard-entry
+; does not use it. This is the one member list in this file still restated by
+; hand: `version` and `updatedAt` below are also named by CatalogEntry, so if
+; results ever unwrap it too, they have to come out of here first, since an
+; unwrap admits no duplicate member.
+result-entry-descriptive = (
   ? description: tstr,
   ? tags: [* tstr],
   ? capabilities: [* tstr],
@@ -170,7 +174,7 @@ result-entry-fields = (
   ? type: tstr,
   ? url: tstr,
   ? data: {* tstr => any},
-  ard-entry-descriptive
+  result-entry-descriptive
 )
 
 registry-referral = {
