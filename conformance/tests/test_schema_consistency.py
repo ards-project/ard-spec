@@ -7,7 +7,7 @@ one file that misses the other fails here. It needs no CDDL tool: the CDDL rules
 reads are simple enough to parse with a regular expression.
 
 The entry is compared across three files, because `ard-entry` is an unwrap:
-ard.cddl names only `ard-entry-local` and pulls the rest in from `CatalogEntry` in
+ard.cddl names only the ARD-only members and pulls the rest in from `CatalogEntry` in
 ai-catalog.cddl, so the entry's CDDL member set is the union of the two. Where the
 union and the JSON Schema disagree, the difference is declared in ENTRY_EXCEPTIONS
 below, and test_entry asserts the differences are exactly those: a fourth one fails
@@ -124,7 +124,7 @@ class SchemaConsistencyTests(unittest.TestCase):
         """The entry's members as the JSON Schema and as the CDDL union state them."""
         schema = _schema(SCHEMA["EntryFields"])
         schema.update({name: True for name in SCHEMA["ArdEntry"]["required"]})
-        local = _members("ard-entry-local", CDDL, "ard.cddl")
+        local = _members("ard-entry", CDDL, "ard.cddl")
         catalog = _members("CatalogEntry", AI_CATALOG_CDDL, "ai-catalog.cddl")
         delivery = _group_choice("CatalogEntry", AI_CATALOG_CDDL, "ai-catalog.cddl")
         self.assertEqual(delivery, ["data", "url"], "CatalogEntry should carry the url/data choice")
@@ -137,16 +137,16 @@ class SchemaConsistencyTests(unittest.TestCase):
     def test_entry_unwrap_names_no_member_catalog_entry_already_names(self):
         # ~CatalogEntry admits no duplicate member, required or optional: the reference
         # Ruby tool rejects a valid entry if one is restated. This is what forces E1.
-        local = _members("ard-entry-local", CDDL, "ard.cddl")
+        local = _members("ard-entry", CDDL, "ard.cddl")
         catalog = _members("CatalogEntry", AI_CATALOG_CDDL, "ai-catalog.cddl")
-        self.assertEqual(sorted(set(local) & set(catalog)), [], "ard-entry-local duplicates a CatalogEntry member")
+        self.assertEqual(sorted(set(local) & set(catalog)), [], "ard-entry duplicates a CatalogEntry member")
 
     def test_entry(self):
         schema, cddl, types = self._entry_sides()
         self.assertEqual(
             sorted(set(schema) - set(cddl)),
             [],
-            "ard-entry.schema.json names a member neither ard-entry-local nor CatalogEntry has",
+            "ard-entry.schema.json names a member neither ard-entry nor CatalogEntry has",
         )
         self.assertEqual(
             sorted(set(cddl) - set(schema)),

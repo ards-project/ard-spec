@@ -25,24 +25,21 @@ ard-manifest = {
 ; The unit ARD is defined over. Every ARD entry is a well-formed catalog entry;
 ; not every catalog entry is an ARD entry.
 
+; The ARD-only terms are written here; everything AI Catalog's CatalogEntry
+; names (identifier, displayName, type, url, data, description, tags, version,
+; updatedAt, ...) comes from spec/schemas/ai-catalog.cddl through the unwrap, so
+; this grammar cannot drift from AI Catalog's. An unwrap admits no duplicate, so
+; no member written here may also appear in CatalogEntry. The unwrap stays last:
+; CatalogEntry ends in a wildcard, and no member after it would be reached.
 ard-entry = {
-  ard-entry-local,
-  ~CatalogEntry
-}
-
-; The terms AI Catalog's CatalogEntry does not name. Everything it does name,
-; identifier, displayName, type, url, data, description, tags, version and
-; updatedAt, comes from spec/schemas/ai-catalog.cddl through the unwrap above,
-; so this grammar cannot drift from AI Catalog's. An unwrap admits no duplicate,
-; required or optional, so no member below may also appear in CatalogEntry.
-ard-entry-local = (
   ? "@context" ^ => json-ld-context, ; cut, so the wildcard can't take a bad value
   ? "@id" ^ => tstr,
   ? capabilities: [* tstr],
   ? representativeQueries: [* tstr],
   ? metadata: {* tstr => (tstr / int / float / bool / null)},
-  ? trustManifest: trust-manifest
-)
+  ? trustManifest: trust-manifest,
+  ~CatalogEntry
+}
 
 json-ld-context = tstr / {* tstr => any} / [* any]
 
