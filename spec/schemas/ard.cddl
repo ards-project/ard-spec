@@ -32,9 +32,9 @@ ard-entry = {
   * tstr => any     ; terms from namespaces declared in @context remain valid
 }
 
-; The url/data choice sits at map level, as AI Catalog's CatalogEntry has it.
-; Nested inside ard-entry-required it is valid CDDL that the reference cddl tool
-; cannot process. The trailing wildcard also matches the other member, so this
+; The url/data choice sits at map level because nested inside
+; ard-entry-required it is valid CDDL that the reference cddl tool cannot
+; process. The trailing wildcard also matches the other member, so this
 ; grammar admits an entry with both; the JSON Schema and §4.3 reject it.
 
 ard-entry-required = (
