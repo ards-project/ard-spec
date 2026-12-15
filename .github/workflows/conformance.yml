@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
     - name: Checkout code
@@ -28,6 +30,9 @@ jobs:
     - name: Validate extension media-type fixture without dependencies
       run: python -S ./conformance/bin/conformance-test manifest ./conformance/tests/fixtures/extension-media-types.json
 
+    - name: Run all conformance tests without dependencies
+      run: python -S -m unittest discover -s conformance/tests -v
+
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
@@ -40,6 +45,20 @@ jobs:
       run: python ./conformance/tests/test_media_type_diagnostics.py -v
       env:
         ARD_REQUIRE_JSONSCHEMA: "1"
+
+    - name: Set up Ruby for the CDDL checks
+      uses: ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63 # v1.344.0
+      with:
+        ruby-version: '3.3'
+
+    - name: Install the reference CDDL tool
+      run: gem install --no-document cddl -v 0.12.14
+
+    - name: Run all conformance tests with JSON Schema and CDDL
+      run: python -m unittest discover -s conformance/tests -v
+      env:
+        ARD_REQUIRE_JSONSCHEMA: "1"
+        ARD_REQUIRE_CDDL: "1"
 
     - name: Make scripts executable
       run: |

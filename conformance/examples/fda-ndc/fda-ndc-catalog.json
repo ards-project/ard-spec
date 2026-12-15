@@ -20,27 +20,25 @@
         "look up drug packaging and strength information"
       ],
       "capabilities": ["DrugLookup", "ManufacturerSearch", "DosageFormFilter", "PackagingInfo", "LabelerInfo", "ProductListing"],
-      "trustManifest": {
-        "identity": "did:web:fda.gov",
-        "identityType": "did",
-        "attestations": [
-          {
-            "type": "Official-Government-API",
-            "uri": "https://www.fda.gov/regulatory-information/foia/electronic-reading-room",
-            "mediaType": "text/html"
-          },
-          {
-            "type": "Data-Source-Verification",
-            "uri": "https://open.fda.gov/data/ndc/",
-            "mediaType": "text/html"
-          },
-          {
-            "type": "Daily-Update-Commitment",
-            "uri": "https://open.fda.gov/data/ndc/",
-            "mediaType": "text/html"
-          }
-        ]
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:fda.gov",
+          "attestations": [
+            {
+              "type": "Official-Government-API",
+              "uri": "https://www.fda.gov/regulatory-information/foia/electronic-reading-room"
+            },
+            {
+              "type": "Data-Source-Verification",
+              "uri": "https://open.fda.gov/data/ndc/"
+            },
+            {
+              "type": "Daily-Update-Commitment",
+              "uri": "https://open.fda.gov/data/ndc/"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

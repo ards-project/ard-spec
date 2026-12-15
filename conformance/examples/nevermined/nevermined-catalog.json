@@ -4,10 +4,11 @@
     "displayName": "Nevermined",
     "identifier": "did:web:nevermined.app",
     "documentationUrl": "https://docs.nevermined.app",
-    "trustManifest": {
-      "identity": "did:web:nevermined.app",
-      "identityType": "did"
-    }
+    "trustManifests": [
+      {
+        "contributor": "did:web:nevermined.app"
+      }
+    ]
   },
   "entries": [
     {
@@ -67,10 +68,11 @@
         "schema:priceCurrency": "USDC",
         "schema:category": "x402"
       },
-      "trustManifest": {
-        "identity": "did:web:nevermined.app",
-        "identityType": "did"
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:nevermined.app"
+        }
+      ]
     },
     {
       "@context": {
@@ -117,10 +119,11 @@
         "schema:priceCurrency": "USD",
         "schema:category": "x402"
       },
-      "trustManifest": {
-        "identity": "did:web:nevermined.app",
-        "identityType": "did"
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:nevermined.app"
+        }
+      ]
     },
     {
       "identifier": "urn:air:nevermined.app:agent/weather-lookup",
@@ -144,10 +147,11 @@
         "defaultOutputModes": ["application/json"],
         "skills": []
       },
-      "trustManifest": {
-        "identity": "did:web:nevermined.app",
-        "identityType": "did"
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:nevermined.app"
+        }
+      ]
     }
   ]
 }

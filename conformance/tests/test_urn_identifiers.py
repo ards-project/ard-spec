@@ -39,6 +39,7 @@ INVALID = (
 
 def _run(identifiers):
     manifest = {
+        "specVersion": "0.9",
         "entries": [
             {
                 "identifier": identifier,
@@ -92,23 +93,35 @@ class UrnIdentifierTest(unittest.TestCase):
             expected += f", Kind: '{kind}'." if kind else "."
             self.assertIn(expected, result.stdout, identifier)
 
-    def test_invalid_identifiers_are_rejected(self):
+    def test_identifiers_outside_the_convention_are_reported_not_rejected(self):
+        # The form is Appendix C's convention and no longer a requirement: ARD's own
+        # schema and grammar constrain `identifier` only to a string (§4.2), so the tool
+        # reports a departure and the manifest still passes.
         for identifier in INVALID:
             with self.subTest(identifier=identifier):
                 result = _run([identifier])
-                self.assertIn(f"Identifier '{identifier}' does not match the URN pattern", result.stdout)
+                self.assertIn(f"Identifier '{identifier}' does not follow the URN convention", result.stdout)
+                self.assertNotIn("Errors:", result.stdout)
+                self.assertEqual(result.returncode, 0, result.stdout)
 
-    def test_schemas_use_the_same_grammar(self):
-        # ECMA-262 and Python agree on this pattern's syntax, so the schema's own regex is checked directly.
-        for name in ("ard-entry.schema.json", "ai-catalog.schema.json"):
-            patterns = _schema_pattern(name)
-            self.assertTrue(patterns, name)
-            for pattern in patterns:
-                regex = re.compile(pattern)
-                for identifier, _, _, _ in VALID:
-                    self.assertRegex(identifier, regex, f"{name}: {identifier}")
-                for identifier in INVALID:
-                    self.assertIsNone(regex.match(identifier), f"{name}: {identifier}")
+    def test_the_entry_schema_does_not_pin_the_convention(self):
+        # Decision: the urn:air form is documented in Appendix C, not enforced in the
+        # entry schema. Restoring a `pattern` to ard-entry.schema.json fails here.
+        self.assertEqual(_schema_pattern("ard-entry.schema.json"), [])
+
+    def test_the_vendored_catalog_schema_still_uses_the_same_grammar(self):
+        # spec/schemas/ai-catalog.schema.json is a vendored copy and keeps its own
+        # pattern; this asserts that pattern still describes the same form Appendix C
+        # does. ECMA-262 and Python agree on this pattern's syntax, so it is compiled
+        # and checked directly.
+        patterns = _schema_pattern("ai-catalog.schema.json")
+        self.assertTrue(patterns)
+        for pattern in patterns:
+            regex = re.compile(pattern)
+            for identifier, _, _, _ in VALID:
+                self.assertRegex(identifier, regex, identifier)
+            for identifier in INVALID:
+                self.assertIsNone(regex.match(identifier), identifier)
 
 
 if __name__ == "__main__":

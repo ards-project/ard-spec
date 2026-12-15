@@ -26,22 +26,21 @@
         "areaServed": "Minneapolis; St. Paul; Bloomington",
         "openingHours": "Mo-Fr 07:00-18:00; Sa 08:00-14:00"
       },
-      "trustManifest": {
-        "identity": "did:web:bobs-plumbing.example",
-        "identityType": "did",
-        "attestations": [
-          {
-            "type": "State-Contractor-License",
-            "uri": "https://license-lookup.example/contractors/bobs-plumbing",
-            "mediaType": "text/html"
-          },
-          {
-            "type": "Liability-Insurance-Certificate",
-            "uri": "https://bobs-plumbing.example/trust/insurance-certificate.pdf",
-            "mediaType": "application/pdf"
-          }
-        ]
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:bobs-plumbing.example",
+          "attestations": [
+            {
+              "type": "State-Contractor-License",
+              "uri": "https://license-lookup.example/contractors/bobs-plumbing"
+            },
+            {
+              "type": "Liability-Insurance-Certificate",
+              "uri": "https://bobs-plumbing.example/trust/insurance-certificate.pdf"
+            }
+          ]
+        }
+      ]
     },
     {
       "identifier": "urn:air:bobs-plumbing.example:mcp/storefront",

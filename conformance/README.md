@@ -43,11 +43,11 @@ Validates a local file or a remote live HTTP URL pointing to an ARD manifest.
 ./bin/conformance-test manifest examples/basic/ard.json
 
 # Validate a remote well-known manifest hosted on a web server
-./bin/conformance-test manifest https://example.com/.well-known/ard.json
+./bin/conformance-test manifest https://example.com/.well-known/ai-catalog.json
 ```
 
 ### B. Publisher Resolution Mode
-Resolves a domain the way a conformant consumer does (§5.1), then validates whatever it finds. A consumer **MUST** fetch `/.well-known/ard.json`; consulting the predecessor `/.well-known/ai-catalog.json` is permitted but **not required**, so a publisher reachable only there is flagged as possibly undiscoverable.
+Resolves a domain the way a conformant consumer does (§5.1), then validates whatever it finds. A consumer **MUST** fetch both `/.well-known/ai-catalog.json` and `/.well-known/ard.json`, so the tool fetches both and a publisher serving either one resolves with nothing reported against it. Where both are served, the catalog path is the document validated, and two differing bodies are reported as a warning.
 
 ```bash
 ./bin/conformance-test publisher example.com
@@ -92,18 +92,23 @@ When checking an ARD manifest (`ard.json`), the tool executes the following vali
 * **Discovery Constraints (§D.2)**:
   * Warns when `"representativeQueries"` is **absent** — the semantic index is built from it, so such an entry is a valid catalog entry but not a discoverable ARD entry.
   * Warns when it is present but does not contain **2 to 5** natural-language queries.
-  * Verifies that standard properties (`entries`, `displayName`, `type`) are correctly typed. ARD requires only `entries` at the top level; other root members are transport-defined, and the tool reports them without failing.
+  * Verifies that standard properties (`entries`, `displayName`, `type`) are correctly typed. The manifest is an `application/ai-catalog+json` document, so `entries` is required at the top level, `specVersion` is SHOULD and its absence is a warning, and `host` is optional (§5.1); other root members are transport-defined, and the tool reports them without failing.
 * **Legacy Field Detection**: Warns (does not fail) on a `"collections"` root property, since removed. ARD ignores unrecognized top-level members, so its presence does not invalidate the manifest.
+* **Versions (§4.6)**:
+  * Fails when two entries share an `identifier` and a `version`, or when an entry without `version` shares its `identifier` with another entry. Versions compare as exact strings, so `1.0` and `1.0.0` are distinct.
+  * Warns when some versions of one `identifier` are Semantic Versioning 2.0.0 strings and some are not, because every version is then ordered by `updatedAt`.
+  * Warns when several versions of one `identifier` cannot be ordered: two have equal Semantic Versioning precedence once build metadata is ignored, or not every version is a Semantic Versioning 2.0.0 string and some entry has no valid `updatedAt` with a UTC offset, or two entries have the same `updatedAt`.
 
 ---
 
 ### 2. Publisher Resolution Mode
 Given a domain, the tool performs the §5.1 resolution a conformant consumer performs:
 
-* Fetches `/.well-known/ard.json` — the path a consumer **MUST** try.
-* On failure, falls back to `/.well-known/ai-catalog.json` and **warns**: consulting that path is optional for consumers, so a publisher reachable only there may not be discovered.
+* Fetches both `/.well-known/ai-catalog.json` and `/.well-known/ard.json`, the two paths a consumer **MUST** fetch, and reports which of them served a document.
+* Reports nothing against a publisher that serves only one of the two, since a conformant consumer resolves either.
+* **Warns** when both paths serve different bodies, because the same `identifier` then reaches a consumer twice (§4.6).
 * Fails only if neither path yields a manifest.
-* Validates whatever it resolves using Manifest Validation Mode above.
+* Validates whatever it resolves using Manifest Validation Mode above, taking `ai-catalog.json` where both are served.
 
 ---
 
@@ -142,3 +147,19 @@ For strict schema-level checking, install the Python `jsonschema` validator in y
 pip install jsonschema
 ```
 If present, the tool will automatically activate JSON Schema checking alongside its custom semantic validations.
+
+### Filter-key checks
+`conformance-test filter-key <key>...` validates §5.3.1 filter keys without a registry:
+```bash
+./conformance/bin/conformance-test filter-key 'type' '$.trustManifests[*].attestations[*].type'
+```
+It reports a term key, the derived key `publisher`, a path key inside the ARD Filter Path Profile, a path key outside it (informational, since a registry MAY reject one), the deprecated dot-path form (warning), and a malformed path key (error). It validates keys and does not evaluate one against an entry, which would need an RFC 9535 implementation.
+
+### CDDL checks
+`tests/test_cddl.py` compiles [ard.cddl](../spec/schemas/ard.cddl) and validates every example manifest and the §5.3–5.4 API examples against it. It runs against each CDDL tool it finds and skips when there are none:
+```bash
+gem install cddl      # reference implementation
+cargo install cddl    # Rust implementation
+python3 -m unittest tests.test_cddl
+```
+Both install a binary named `cddl`. The test probes every `cddl` on PATH, `gem environment bindir`, `~/.gem/ruby/*/bin` and `~/.cargo/bin`, so both are found even when one shadows the other; set `CDDL_RB` or `CDDL_RS` to point at an install elsewhere. The two tools disagree on some edge cases, so the grammar is checked against both.

@@ -1,4 +1,5 @@
 {
+  "specVersion": "0.9",
   "entries": [
     {
       "identifier": "urn:air:tools.example.com:server/invoice-reader",
@@ -10,23 +11,22 @@
         "extract the line items from this invoice",
         "what is the total on the attached invoice"
       ],
-      "trustManifest": {
-        "identity": "spiffe://tools.example.com/mcp/invoice-reader",
-        "identityType": "spiffe",
-        "attestations": [
-          {
-            "type": "SOC2-Type2",
-            "uri": "https://tools.example.com/trust/soc2-2026.pdf",
-            "mediaType": "application/pdf"
-          },
-          {
-            "type": "agent-threat-scan",
-            "uri": "https://tools.example.com/trust/invoice-reader.scan.sarif",
-            "mediaType": "application/sarif+json",
-            "digest": "sha256:cdbd706458d30031292cb80c697357257e2fcb739917dc68d67c7b8925d3bee3"
-          }
-        ]
-      }
+      "trustManifests": [
+        {
+          "contributor": "spiffe://tools.example.com/mcp/invoice-reader",
+          "attestations": [
+            {
+              "type": "SOC2-Type2",
+              "uri": "https://tools.example.com/trust/soc2-2026.pdf"
+            },
+            {
+              "type": "agent-threat-scan",
+              "uri": "https://tools.example.com/trust/invoice-reader.scan.sarif",
+              "digest": "sha256:cdbd706458d30031292cb80c697357257e2fcb739917dc68d67c7b8925d3bee3"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
