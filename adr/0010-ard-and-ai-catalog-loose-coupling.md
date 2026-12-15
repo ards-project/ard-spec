@@ -1,6 +1,6 @@
 # ADR 0010: Loose Coupling Between ARD Entries and AI Catalog Entries
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0015](0015-ard-entry-is-a-catalog-entry.md)
 - **Date:** 2026-07-09
 - **Attendees:** The `ai-catalog` working group and R.V. Guha
 - **Reference:** [Issue #61](https://github.com/ards-project/ard-spec/issues/61)

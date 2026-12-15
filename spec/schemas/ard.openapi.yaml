@@ -13,6 +13,8 @@ paths:
       description: |
         Query a registry with natural language to find matching capabilities.
         Accepts a shared semantic and structural query object. Supports multi-hop federation.
+        Returns the latest version of each identifier (§4.6) among the entries satisfying `filter`, selected
+        before relevance applies, unless the query's `filter` has a `version` key.
       operationId: searchAgents
       requestBody:
         required: true
@@ -42,6 +44,8 @@ paths:
       description: |
         Aggregates statistical facets and bucketing over the matched search space. 
         Returns counts instead of ranked catalog entries. 
+        Facets count Search's matched set, including its version selection (§4.6), so each identifier
+        is counted once unless the query's `filter` has a `version` key.
       operationId: exploreRegistry
       requestBody:
         required: true
@@ -77,6 +81,7 @@ paths:
       description: |
         Deterministic, highly cacheable listing endpoint designed for developer portals.
         Relies on strict EBNF database filtering instead of natural language search.
+        Returns one item for each version of an identifier and does not select a latest version (§4.6).
       operationId: listAgents
       parameters:
         - name: filter
@@ -144,10 +149,13 @@ components:
         filter:
           type: object
           description: |
-            Structured constraints. Term keys are IRI-resolved through the query's effective
-            context (base context + query @context); dot-paths into opaque members
-            (trustManifest.*, metadata.*, data.*) are literal JSON paths.
-            Values are arrays or scalar values.
+            Structured constraints (§5.3.1). A key beginning with `$` is a path key, a JSONPath
+            query (RFC 9535) evaluated against the entry, and a registry MUST support every path
+            key in the ARD Filter Path Profile: root identifier and child segments only, one name
+            or wildcard selector each. `publisher` is a derived key a registry computes from the
+            identifier URN. Any other key is a term key, IRI-resolved through the query's effective
+            context (base context + query @context). A non-path key carrying a `.` is the
+            deprecated dot-path form. Values are arrays or scalar values.
           additionalProperties:
             oneOf:
               - type: string
@@ -156,7 +164,7 @@ components:
                   type: string
           example:
             type: ["application/mcp-server-card+json"]
-            "trustManifest.attestations.type": ["SOC2-Type2"]
+            "$.trustManifests[*].attestations[*].type": ["SOC2-Type2"]
       additionalProperties: false
 
     SearchQueryModel:
@@ -180,6 +188,8 @@ components:
         pageSize:
           type: integer
           default: 10
+          minimum: 0
+          maximum: 100
           description: Maximum number of search results to return.
         pageToken:
           type: string
@@ -253,12 +263,13 @@ components:
       type: object
       required:
         - value
-        - count
       properties:
         value:
           type: string
         count:
           type: integer
+          minimum: 0
+          description: Number of matching entries. SHOULD be present; a registry MAY omit it where counts cannot be computed efficiently (§5.3.3).
       additionalProperties: false
 
     SearchResponse:
@@ -284,12 +295,27 @@ components:
       allOf:
         - $ref: './ard-entry.schema.json#/$defs/EntryFields'
       type: object
-      description: "An entry as returned in search results. A registry returns the terms useful for selecting among results and MAY omit any other; only `identifier` is required."
+      description: "An entry as returned in search results, with `score` and `source` beside its terms (§5.3.2). It carries what an entry requires, `identifier`, `type` and exactly one of `url` or `data`, and `version` and `updatedAt` when the entry has them; a registry MAY omit any other term."
       required:
         - identifier
+        - type
         - score
         - source
+      oneOf:
+        - required: [url]
+          not:
+            required: [data]
+        - required: [data]
+          not:
+            required: [url]
       properties:
+        version:
+          type: string
+          description: The entry's resolved version (§4.6). MUST be present when the entry has one.
+        updatedAt:
+          type: string
+          format: date-time
+          description: MUST be present when the entry has one, so a merging registry can order results (§5.3.2).
         score:
           type: integer
           minimum: 0
@@ -335,14 +361,27 @@ components:
       properties:
         items:
           type: array
+          description: Entries, each carrying `identifier`, `type` and exactly one of `url` or `data` (§5.3.4).
           items:
             allOf:
               - $ref: './ard-entry.schema.json#/$defs/EntryFields'
             required:
               - identifier
+              - type
+            oneOf:
+              - required: [url]
+                not:
+                  required: [data]
+              - required: [data]
+                not:
+                  required: [url]
+            properties:
+              version:
+                type: string
+                description: The entry's resolved version (§4.6). MUST be present when the entry has one, since List returns one item per version.
         total:
           type: integer
-          description: Total count of matching entries in the registry.
+          description: Total count of matching entries in the registry, counting each version of an identifier.
         pageToken:
           type: string
           description: Token for paginating subsequent results.

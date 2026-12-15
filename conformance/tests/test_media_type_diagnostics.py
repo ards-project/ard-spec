@@ -102,6 +102,7 @@ def _run_manifest_file(path, *, without_site_packages=True, timeout=10):
 
 def _run_media_types(media_types, *, timeout=10):
     manifest = {
+        "specVersion": "0.9",
         "entries": [
             _entry(media_type, index)
             for index, media_type in enumerate(media_types, start=1)

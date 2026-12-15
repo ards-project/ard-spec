@@ -1,6 +1,6 @@
 # Scan Attestation vs. Compliance Attestation
 
-A worked example for `trustManifest.attestations` in `spec/ard.md` (§4.5). The entry carries both an organizational compliance attestation and an artifact security scan attestation side by side to illustrate their distinct scopes.
+A worked example for `trustManifests[].attestations` in `spec/ard.md` (§4.5). The entry carries one trust manifest whose `contributor` denotes the publisher domain, with an organizational compliance attestation and an artifact security scan attestation side by side to illustrate their distinct scopes.
 
 ## Files
 
@@ -19,7 +19,7 @@ The `agent-threat-scan` entry is an **artifact scan attestation** (one of severa
 
 ## Following the binding
 
-The entry's `digest` covers the **attestation document**, per `spec/schemas/ard-entry.schema.json`:
+The attestation's `digest` covers the **attestation document**, per `spec/schemas/ard-entry.schema.json`:
 
 ```sh
 shasum -a 256 invoice-reader.scan.sarif
@@ -34,7 +34,8 @@ The SARIF document also records `tool.driver.name`, `version`, `rules[]`, and `i
 
 ## Notes
 
-- **The `type` token is illustrative.** `trustManifest.attestations[].type` is an open string in ARD (§4.5); `agent-threat-scan` is an example value, not a closed spec enum.
+- **The `type` token is illustrative.** `trustManifests[].attestations[].type` is an open string in ARD (§4.5); `agent-threat-scan` is an example value, not a closed spec enum.
+- **An attestation carries no media type.** A manifest's member list is closed (§D.1), and it names `digest`, `size` and `description` on an attestation but nothing for the referenced document's media type, so this example states the SARIF format through the `agent-threat-scan` type and the document itself.
 - **A scan attestation is bounded by its ruleset and scanner.** Verifying `digest` confirms the integrity of the attestation document; verifying who ran the scan relies on the cryptographic signature over the trust manifest (`§4.5.2`) or an envelope such as an in-toto DSSE statement.
 
 ## Validate

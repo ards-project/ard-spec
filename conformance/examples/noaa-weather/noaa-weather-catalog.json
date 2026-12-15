@@ -20,27 +20,25 @@
         "get climate normals for weather station GHCND:USW00094728"
       ],
       "capabilities": ["WeatherDataQuery", "StationLookup", "HistoricalData", "ClimateNormals", "SevereWeatherEvents", "DatasetDiscovery"],
-      "trustManifest": {
-        "identity": "did:web:noaa.gov",
-        "identityType": "did",
-        "attestations": [
-          {
-            "type": "Official-Government-API",
-            "uri": "https://www.noaa.gov/information-technology/open-data-dissemination",
-            "mediaType": "text/html"
-          },
-          {
-            "type": "Data-Source-Verification",
-            "uri": "https://www.ncdc.noaa.gov/cdo-web/webservices/v2",
-            "mediaType": "text/html"
-          },
-          {
-            "type": "API-Documentation",
-            "uri": "https://www.ncdc.noaa.gov/cdo-web/webservices/v2#gettingStarted",
-            "mediaType": "text/html"
-          }
-        ]
-      }
+      "trustManifests": [
+        {
+          "contributor": "did:web:noaa.gov",
+          "attestations": [
+            {
+              "type": "Official-Government-API",
+              "uri": "https://www.noaa.gov/information-technology/open-data-dissemination"
+            },
+            {
+              "type": "Data-Source-Verification",
+              "uri": "https://www.ncdc.noaa.gov/cdo-web/webservices/v2"
+            },
+            {
+              "type": "API-Documentation",
+              "uri": "https://www.ncdc.noaa.gov/cdo-web/webservices/v2#gettingStarted"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
