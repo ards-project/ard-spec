@@ -16,6 +16,9 @@
     "version": "ard:version",
     "updatedAt": { "@id": "ard:updatedAt", "@type": "http://www.w3.org/2001/XMLSchema#dateTime" },
     "metadata": { "@id": "ard:metadata", "@type": "@json" },
+    "publisher": { "@id": "ard:publisher", "@type": "@json" },
+    "digest": "ard:digest",
+    "extensions": { "@id": "ard:extensions", "@type": "@json" },
     "trustManifests": { "@id": "ard:trustManifests", "@container": "@set", "@type": "@json" },
     "trustManifest": { "@id": "ard:trustManifest", "@type": "@json" }
   }
