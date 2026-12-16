@@ -40,19 +40,20 @@ MEMBER = re.compile(r'^(\?\s*)?"?([@\w]+)"?\s*(?:\^\s*)?(?::|=>)\s*(.*?),?$')
 # E2 is closed. It recorded ArdEntry.required listing displayName where CatalogEntry
 #    has it optional; ARD's requirement is SHOULD (§4.2) and ArdEntry.required no
 #    longer lists it, so the two sides agree and there is nothing left to declare.
-# E3 is closed. It recorded publisher, digest and extensions as named by CatalogEntry,
-#    reachable through the unwrap, and not enumerated by ard-entry.schema.json, which
-#    with additionalProperties: true admitted them as unconstrained extras. That let a
-#    publisher object carrying no displayName, and a numeric digest, pass the JSON
-#    Schema while the grammar rejected them, so the two files answered differently about
-#    one document. The schema now enumerates all three and carries a Publisher
-#    definition requiring identifier and displayName, as the pinned rule does.
-#    `trustManifests` left E3 earlier, when ARD adopted the contributor model.
-#    The exception set is empty: every CatalogEntry member is now enumerated, and a
-#    member added to the pinned copy fails the assertion below until the schema
-#    describes it too.
+# E3 extensions: named by CatalogEntry and so reachable through the unwrap, not
+#    enumerated by ard-entry.schema.json. EntryFields sets additionalProperties: true,
+#    so the JSON Schema admits the member as an unconstrained extra, and the catalog
+#    rule types it as a map of text to any, which constrains nothing the JSON Schema
+#    would catch. ARD's own namespaced terms sit at the top level under the entry's
+#    `@context`, so an ARD publisher writes nothing here.
+#    `publisher` and `digest` left E3 when the schema began enumerating them, with
+#    Publisher requiring identifier and displayName as the pinned rule does; before
+#    that, a publisher object carrying no displayName and a numeric digest passed the
+#    JSON Schema while the grammar rejected them, so the two files answered differently
+#    about one document. `trustManifests` left E3 earlier, when ARD adopted the
+#    contributor model.
 ENTRY_EXCEPTIONS = {
-    "catalog_only_members": ("E3", []),
+    "catalog_only_members": ("E3", ["extensions"]),
 }
 
 

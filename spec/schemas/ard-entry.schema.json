@@ -85,11 +85,6 @@
           "type": "string",
           "description": "Digest of the artifact the entry describes, as the catalog entry defines it (§4, §D.1). The digest of a trust manifest's subject is `trustManifests[].subject.digest` instead."
         },
-        "extensions": {
-          "type": "object",
-          "description": "The catalog entry's own extension dictionary (§4, §D.1). ARD's namespaced terms sit at the top level under the entry's `@context`, so an ARD publisher needs neither, and an entry carried from a catalog keeps whatever it holds.",
-          "additionalProperties": true
-        },
         "trustManifests": {
           "type": "array",
           "description": "Trust manifests for the artifact, each attributed to one contributor (§4.5). Order carries no trust or precedence, and an absent array is equivalent to an empty one.",
