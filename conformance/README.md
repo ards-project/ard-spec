@@ -153,7 +153,7 @@ If present, the tool will automatically activate JSON Schema checking alongside 
 ```bash
 ./conformance/bin/conformance-test filter-key 'type' '$.trustManifests[*].attestations[*].type'
 ```
-It reports a term key, the derived key `publisher`, a path key inside the ARD Filter Path Profile, a path key outside it (informational, since a registry MAY reject one), the deprecated dot-path form (warning), and a malformed path key (error). It validates keys and does not evaluate one against an entry, which would need an RFC 9535 implementation.
+It reports a term key, the derived key `publisher`, a path key inside the ARD Filter Path Profile, a path key outside it (informational, since a registry MAY reject one), a non-path key carrying a `.` (warning, since no dotted path form is defined), and a malformed path key (error). It validates keys and does not evaluate one against an entry, which would need an RFC 9535 implementation.
 
 ### CDDL checks
 `tests/test_cddl.py` compiles [ard.cddl](../spec/schemas/ard.cddl) and validates every example manifest and the §5.3–5.4 API examples against it. It runs against each CDDL tool it finds and skips when there are none:
