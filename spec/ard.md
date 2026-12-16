@@ -11,6 +11,7 @@
 - Junjie Bu — Google
 - R.V.Guha
 - Shaun Smith — Hugging Face
+- Jeffrey Damick - Amazon
 
 ## 1. Overview
 
