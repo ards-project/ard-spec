@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/ards-project/ard-spec/main/spec/schemas/ai-catalog.schema.json",
   "title": "AICatalogManifest",
-  "description": "JSON Schema for the ai-catalog.json capability manifest, defining how AI artifacts are advertised.",
+  "description": "JSON Schema for the ai-catalog.json capability manifest, as ARD v0.9 described it (spec/ard-v0.9.md Appendix D). It is kept for that archived revision and does not describe a 1.0 entry: it requires trustManifest.identity, where ARD 1.0 and the pinned catalog grammar require trustManifests[].contributor (spec/schemas/ai-catalog.cddl, spec/schemas/ard-entry.schema.json, ARD 4.5). Validate a 1.0 payload against those two files. The urn:air pattern here is asserted against Appendix C's form by conformance/tests/test_urn_identifiers.py.",
   "type": "object",
   "required": ["specVersion", "entries"],
   "properties": {
