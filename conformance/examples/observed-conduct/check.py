@@ -3,12 +3,12 @@
 
 Standard library only, no network. The record is found by its digest among the files
 in this folder (content-addressed), and its signature is checked against the pinned
-key in issuer-keys.json.
+key in issuer-keys.data.
 
   python3 check.py --all
-      runs every case in cases.json and exits 0 only if each gives its expected result
+      runs every case in cases.data and exits 0 only if each gives its expected result
 
-  python3 check.py --entry ard.json --artifact card-rev-b.json --now 2026-12-03T20:00:00Z
+  python3 check.py --entry ard.json --artifact card-rev-b.data --now 2026-12-03T20:00:00Z
       checks one case
 """
 import argparse, base64, hashlib, json, pathlib, sys
@@ -37,25 +37,46 @@ def when(s):
 
 
 def find_by_digest(d):
-    for f in sorted(here.rglob("*.json")):
+    for f in sorted(here.rglob("*.data")):
         if digest(f.read_bytes()) == d:
             return f
     return None
 
 
+def publisher_domain(identifier):
+    # urn:air:<publisher>:<name>[:<kind>] (Appendix C)
+    parts = identifier.split(":")
+    return parts[2].lower() if len(parts) >= 4 and parts[:2] == ["urn", "air"] else None
+
+
+def contributor_domain(contributor):
+    # did:web:<domain>[:path] or a URI with an authority
+    if contributor.startswith("did:web:"):
+        return contributor[len("did:web:"):].split(":")[0].lower()
+    if "://" in contributor:
+        return contributor.split("://", 1)[1].split("/")[0].split("@")[-1].split(":")[0].lower()
+    return None
+
+
 def check(entry_file, artifact_file, now, agent=None):
     entry = json.loads((here / entry_file).read_text())["entries"][0]
-    att = entry["trustManifest"]["attestations"][0]
-    keys = json.loads((here / "issuer-keys.json").read_text())
+    # ARD 1.0 (§4.5): the record is cited by an attestation in one of the entry's trust manifests.
+    found = [(m, a) for m in entry.get("trustManifests", []) for a in m.get("attestations", [])
+             if a.get("type") == "observed-conduct"]
+    if not found:
+        return "REJECT: no observed-conduct attestation"
+    manifest, att = found[0]
+    contributor = manifest.get("contributor")
+    keys = json.loads((here / "issuer-keys.data").read_text())
 
-    # 1. The record the envelope points to, found by its digest.
+    # 1. The record the attestation points to, found by its digest.
     rec_file = find_by_digest(att["digest"])
     if rec_file is None:
         return "REJECT: no record with the attested digest"
     record = json.loads(rec_file.read_text())
 
-    # 2. The issuer named in the envelope signed it, with a key it publishes.
-    if record.get("issuer") != att.get("issuer") or keys["issuer"] != att.get("issuer"):
+    # 2. The manifest's contributor is the issuer, and it signed with a key it publishes.
+    if record.get("issuer") != contributor or keys["issuer"] != contributor:
         return "REJECT: issuer"
     sig = record.get("signature") or {}
     key = next((k for k in keys["keys"] if k["kid"] == sig.get("kid")), None)
@@ -65,13 +86,17 @@ def check(entry_file, artifact_file, now, agent=None):
     if sig.get("alg") != "Ed25519" or not ed.verify(b64u_dec(key["x"]), PREFIX + canon(body), b64u_dec(sig.get("value", ""))):
         return "REJECT: signature"
 
-    # 3. The signed record says what the envelope says it says.
+    # 3. The signed record says what the entry presents it as. The vantage the entry presents is
+    #    read from the manifest: a contributor that does not denote the publisher domain (§4.5.1)
+    #    presents a third party's observation.
     subj = record.get("subject", {})
     if subj.get("identifier") != entry["identifier"]:
         return "REJECT: identifier"
     if subj.get("type") != entry["type"]:
         return "REJECT: type"
-    if record.get("vantage") != att.get("vantage"):
+    presented = ("self-reported" if contributor_domain(contributor) == publisher_domain(entry["identifier"])
+                 else "independently-observed")
+    if record.get("vantage") != presented:
         return "REJECT: vantage"
 
     # 4. It is still current.
@@ -106,7 +131,7 @@ if a.all:
     print(("ok  " if rfc_ok else "FAIL") + "  " + "ed25519_min matches RFC 8032 test 1".ljust(45) + ("PASS" if rfc_ok else "MISMATCH"))
     if not rfc_ok:
         sys.exit(1)
-    cases = json.loads((here / "cases.json").read_text())["cases"]
+    cases = json.loads((here / "cases.data").read_text())["cases"]
     bad = 0
     for c in cases:
         got = check(c["entry"], c["artifact"], c["now"], c.get("agent"))
