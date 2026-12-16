@@ -39,8 +39,7 @@
           "description": "Reference to the full artifact document. Mutually exclusive with `data`."
         },
         "data": {
-          "type": "object",
-          "description": "The complete artifact document, inline. Mutually exclusive with `url`."
+          "description": "The complete artifact document, inline, read as the entry's `type` says to read it. Mutually exclusive with `url`. Any JSON value, as the catalog entry defines it (§4, §D.1): an object for a JSON artifact such as an agent card, and a string for a text artifact such as `application/agent-skills+md`, which a type constrained to objects could not carry."
         },
         "representativeQueries": {
           "type": "array",

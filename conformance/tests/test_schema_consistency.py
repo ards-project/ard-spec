@@ -178,6 +178,22 @@ class SchemaConsistencyTests(unittest.TestCase):
             "EntryFields is no longer open, so E3's extras would now be rejected",
         )
 
+    def test_inline_data_is_any_json_value_on_both_sides(self):
+        # CatalogEntry types data as `any`, and the entry schema constrained it to an
+        # object, so an entry whose type is a text media type and whose data is the text
+        # failed the schema and passed the grammar. `application/agent-skills+md` is in
+        # the tool's own discovery type list, so that entry is one ARD invites.
+        # Restoring "type": "object" to the schema fails here. data sits inside
+        # CatalogEntry's group choice, so it is read from the rule text and not from
+        # the member map _members builds.
+        choice = re.search(r"^\s*\(url: text // data: (\w+)\),", AI_CATALOG_CDDL, re.M)
+        self.assertIsNotNone(choice, "CatalogEntry no longer carries the url/data group choice")
+        self.assertEqual(choice.group(1), "any")
+        self.assertIsNone(
+            SCHEMA["EntryFields"]["properties"]["data"].get("type"),
+            "the entry schema constrains inline data again, so a text artifact cannot be carried inline",
+        )
+
     def test_result_requirements_match_catalog_entry(self):
         # ADR-0014: a result is a CatalogEntry. ard.cddl says so with an unwrap, which
         # cannot drift; the OpenAPI restates the same requirement by hand, so this is
