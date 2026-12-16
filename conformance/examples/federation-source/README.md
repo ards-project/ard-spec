@@ -22,6 +22,7 @@ python3 check.py --all
 ```
 
 ```
+ok    every result has the ARD 1.0 result shape         PASS
 ok    1  A answers from its own read                    CONSISTENT
 ok    2  B merges A's result, keeps A as source         CONSISTENT
 ok    3  B names itself, reports A's 17:00 check        MISATTRIBUTED
@@ -37,23 +38,25 @@ ok    10 reference merge: B re-reads and re-scores      CONSISTENT
 
 A read is the triple (registry, identifier, time). A result that reports a check must name, in `source`, a registry that read that identifier at the time the result gives. That is why case 3 fails even though B also read the manifest at 17:20: the result reports A's 17:00 check. Case 4 passes because it carries B's own 17:20 check. The two cases differ in the result itself, not only in the log.
 
+Before the cases, `check.py` checks that every result, fixed or merged, has the ARD 1.0 result shape (ADR-0014, §5.3.2): an ARD entry, so `identifier`, `type` and exactly one of `url` or `data`, with `score` and `source` beside it.
+
 Cases 1–7 are fixed responses. Cases 8–10 run `merge.py`, a short reference merge that implements the rule, and check its output, so the fixture shows a passing implementation as well as the test.
 
-`reads.json` and `reads-with-b.json` record which registry fetched which manifest, and when. In a live federation each registry knows only its own reads, so the fixture writes them down to make the expected result checkable. Standard library only, no network.
+`reads.data` and `reads-with-b.data` record which registry fetched which manifest, and when. In a live federation each registry knows only its own reads, so the fixture writes them down to make the expected result checkable. Standard library only, no network.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `1-a-own-read.json` … `7-c-relays-names-b.json` | The seven fixed search responses. |
-| `reads.json`, `reads-with-b.json` | Which registry read the publisher's manifest, and when. |
-| `cases.json` | Cases 1–7 and their expected results. |
+| `1-a-own-read.data` … `7-c-relays-names-b.data` | The seven fixed search responses (JSON). |
+| `reads.data`, `reads-with-b.data` | Which registry read the publisher's manifest, and when. |
+| `cases.data` | Cases 1–7 and their expected results. |
 | `merge.py` | Reference merge: strip or re-verify on source takeover. |
 | `check.py` | The checker. It also runs cases 8–10 through `merge.py`. |
 
 ## What this does not decide
 
 - Whether `binding` belongs in the spec: that is #118.
-- The v1.0 result shape: that is #117, G2.
+- Nothing about the result shape: ARD 1.0 settled that (#117, G2; ADR-0014), and these results follow it. The rule only needs each result to name one registry, and `source` already does that.
 
-Whichever shape lands, the rule only needs each result to name one registry, and `source` already does that.
+Every `.json` file in `conformance/examples` is an ARD document that `conformance-test manifest` validates, so the responses, reads and cases here are JSON files ending in `.data`, as the scan-attestation example's report ends in `.sarif`.
