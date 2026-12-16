@@ -72,7 +72,7 @@
         },
         "metadata": {
           "type": "object",
-          "description": "Custom key-value pairs, available as metadata.* filter keys.",
+          "description": "Custom key-value pairs, reachable by the path key $.metadata.* and by $.metadata['<name>'] for one of them (ARD §5.3.1).",
           "additionalProperties": {
             "type": ["string", "number", "boolean", "null"]
           }

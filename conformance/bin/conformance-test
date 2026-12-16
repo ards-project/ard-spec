@@ -141,7 +141,8 @@ def classify_filter_key(key):
     """Classify a §5.3.1 filter key as (kind, detail).
 
     kind is 'term' (a term name, IRI-resolved), 'derived' (a reserved name a
-    registry computes), 'dot-path' (the deprecated form), 'profile' (a path key
+    registry computes), 'dotted' (a non-path key carrying a '.', which this
+    specification does not define as a path form), 'profile' (a path key
     inside the ARD Filter Path Profile), 'outside' (a path key using a construct
     the profile leaves optional) or 'invalid' (not a JSONPath query).
     """
@@ -151,9 +152,11 @@ def classify_filter_key(key):
         if key in DERIVED_FILTER_KEYS:
             return "derived", "a registry computes this key rather than reading it from the entry"
         if "." in key:
-            return "dot-path", (
-                "deprecated (§5.3.1): evaluated as the path key '$." + key + "' with a wildcard "
-                "selector inserted after each segment that selects an array"
+            return "dotted", (
+                "this specification defines no dotted path form, so this key is a term name, "
+                "resolved through the query's effective context; a reverse-DNS term name reads "
+                "this way too. To address a nested member, send a path key, writing a wildcard "
+                "selector wherever the walk crosses an array"
             )
         return "term", "resolved to an IRI through the query's effective context"
     rest = key[1:]
@@ -815,8 +818,8 @@ class ConformanceTester:
             kind, detail = classify_filter_key(key)
             if kind == "invalid":
                 self.add_error(f"[{key}] Not a valid filter key: {detail}.")
-            elif kind == "dot-path":
-                self.add_warning(f"[{key}] Dot-path key: {detail}.")
+            elif kind == "dotted":
+                self.add_warning(f"[{key}] Dotted key: {detail}.")
             elif kind == "outside":
                 self.add_info(f"[{key}] Path key outside the profile: {detail}.")
             elif kind == "profile":

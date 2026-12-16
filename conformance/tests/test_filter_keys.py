@@ -6,8 +6,9 @@ is built from the root identifier and child segments only, each carrying exactly
 one name or wildcard selector; everything else RFC 9535 defines is outside the
 profile, which a registry MAY reject with a 400, so the tool reports it rather
 than failing it. A term key and the derived key `publisher` pass unchanged, and
-the deprecated dot-path form warns. The tool validates keys; it does not
-evaluate one against an entry.
+a non-path key carrying a `.` warns, since no dotted path form is defined and
+the key is a term name. The tool validates keys; it does not evaluate one
+against an entry.
 """
 
 import subprocess
@@ -72,12 +73,21 @@ class FilterKeyTests(unittest.TestCase):
         self.assert_passed(result)
         self.assertIn("Derived key", result.stdout)
 
-    def test_dot_path_key_warns_and_still_validates(self):
+    def test_dotted_key_warns_and_still_validates(self):
+        """§5.3.1: a dotted key is a term name, and the warning says to send a path key."""
         result = _run("trustManifests.attestations.type")
         self.assert_passed(result)
-        self.assertIn("Dot-path key", result.stdout)
-        self.assertIn("$.trustManifests.attestations.type", result.stdout)
-        self.assertIn("wildcard selector inserted after each segment that selects an array", result.stdout)
+        self.assertIn("Dotted key", result.stdout)
+        self.assertIn("no dotted path form", result.stdout)
+        self.assertIn("send a path key", result.stdout)
+        self.assertNotIn("deprecated", result.stdout)
+
+    def test_a_reverse_dns_term_name_is_read_the_same_way(self):
+        """A reverse-DNS term name carries dots and is a term name, not a path."""
+        result = _run("com.example.rating")
+        self.assert_passed(result)
+        self.assertIn("Dotted key", result.stdout)
+        self.assertIn("reverse-DNS term name", result.stdout)
 
     def test_descendant_segment_is_outside_the_profile(self):
         result = _run("$..type")
