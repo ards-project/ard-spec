@@ -680,7 +680,7 @@ The authors thank the following people for their contributions and feedback, in 
 - Google — Alan Blount, Antonio Gulli, Ines David, John Murray, Krishna Thota, Natasha Balasubramanian, Polong Lin, Rao Surapaneni, Sam Sharaf, Sampath Kumar Maddula, Srinivas Krishnan, Todd Segal
 - Microsoft — Adam Zukor, Chelsea Carter, Dee Templeton, Jennifer Marsman, Kevin Scott, Lindsey Li, Lisa Jaloza, Miesha Baker, Ryan Nadel, Shelby Delano
 - Nvidia — Aysen Ilkhabar
-- Ora - Liad Yosef
+- Ora — Liad Yosef
 - Salesforce — Mariano Gonzales, Vijay Pandiarajan
 - Snowflake — Baris Gultekin, Vivek Raghunathan
-- Vercel - Jonathan Hefner
+- Vercel — Jonathan Hefner
