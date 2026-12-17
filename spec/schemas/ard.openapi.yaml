@@ -154,8 +154,9 @@ components:
             key in the ARD Filter Path Profile: root identifier and child segments only, one name
             or wildcard selector each. `publisher` is a derived key a registry computes from the
             identifier URN. Any other key is a term key, IRI-resolved through the query's effective
-            context (base context + query @context). A non-path key carrying a `.` is the
-            deprecated dot-path form. Values are arrays or scalar values.
+            context (base context + query @context), including a key carrying a `.`, such as a
+            reverse-DNS term name, since no dotted path form is defined. Values are arrays or
+            scalar values.
           additionalProperties:
             oneOf:
               - type: string
