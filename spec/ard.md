@@ -2,16 +2,16 @@
 
 **Federated Discovery and Search for Agentic Resources**
 
-**Version**: v0.91
-**Status**: Proposal
-**Date**: August 26, 2026
+**Version**: v1.0
+**Status**: Release
+**Date**: December 17, 2026
 
 **Authors**:
 
 - Junjie Bu — Google
 - R.V.Guha
 - Shaun Smith — Hugging Face
-- Jeffrey Damick - Amazon
+- Jeffrey Damick — Amazon
 
 ## 1. Overview
 
@@ -19,7 +19,7 @@ LLMs increasingly rely on external capabilities — MCP tools, A2A agents, skill
 
 The **Agentic Resource Discovery Specification (ARD)** defines how agentic resources are described, discovered, and searched across federated networks.
 
-This version (v0.91) restates the description layer in terms of JSON-LD and namespaces. An entry is a JSON-LD node whose terms come from a default namespace unless it declares otherwise. This is a repositioning, not a redefinition: existing manifests remain valid entries unchanged. What it adds is a `@context` seam, so an entry MAY draw terms from additional namespaces, and those terms become available to discovery without any change to this specification. Which namespaces beyond the default are recognized is left open and expected to grow over time; that evolution does not affect entries written today.
+Version 1.0 defines the ARD entry as a subclass of the pinned AI Catalog catalog entry (§4), grounded in JSON-LD and namespaces. An entry is a JSON-LD node whose terms come from a default namespace unless it declares otherwise, and carries a `@context` seam so an entry MAY draw terms from additional namespaces that become available to discovery without any change to this specification. Which namespaces beyond the default are recognized is left open and expected to grow over time; that evolution does not affect entries written today.
 
 ## 2. Motivation
 

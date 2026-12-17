@@ -2,7 +2,7 @@
 """
 Agentic Resource Discovery (ARD) Conformance Testing Tool
 Validates ARD manifests, publisher well-known resolution, and Registry REST API
-implementations against the ARD specification (v0.91).
+implementations against the ARD specification (v1.0).
 """
 
 import os
