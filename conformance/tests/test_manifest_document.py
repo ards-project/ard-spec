@@ -29,9 +29,13 @@ ENTRY = {
 
 
 def _run(manifest):
+    return _run_raw(json.dumps(manifest))
+
+
+def _run_raw(document):
     with tempfile.TemporaryDirectory() as temp_dir:
         path = Path(temp_dir) / "ai-catalog.json"
-        path.write_text(json.dumps(manifest), encoding="utf-8")
+        path.write_text(document, encoding="utf-8")
         return subprocess.run(
             [sys.executable, "-S", str(CONFORMANCE_TOOL), "manifest", str(path)],
             capture_output=True,
@@ -93,6 +97,31 @@ class ManifestDocumentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("Top-level members ignored by ARD", result.stdout)
         self.assertIn("generatedAt", result.stdout)
+
+    def test_a_duplicate_member_name_fails_as_invalid_jcs_input(self):
+        """§5.1: a repeated member leaves no single value to canonicalise."""
+        # json.dumps cannot write a repeated member, so the document is written by hand.
+        # A parser keeps the last occurrence and reports nothing, which is the behaviour
+        # the check exists to catch.
+        document = (
+            '{"specVersion": "0.9", "entries": [{'
+            '"identifier": "urn:air:manifest.test:fixture:mcp", '
+            '"displayName": "Manifest fixture", '
+            '"displayName": "Manifest fixture again", '
+            '"type": "application/mcp-server-card+json", '
+            '"url": "https://manifest.test/mcp/fixture.json"}]}'
+        )
+        result = _run_raw(document)
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Duplicate member name at 'displayName'", result.stdout)
+        self.assertIn("not valid JCS input", result.stdout)
+
+    def test_a_document_without_duplicates_says_nothing_about_jcs(self):
+        result = _run({"specVersion": "0.9", "entries": [ENTRY]})
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("Duplicate member name", result.stdout)
 
 
 if __name__ == "__main__":

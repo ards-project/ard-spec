@@ -137,6 +137,29 @@ QUOTED_REGEX = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"")
 INDEX_REGEX = re.compile(r"-?\d+$")
 
 
+def duplicate_member_paths(raw_content):
+    """Dotted paths of every object in raw_content carrying a repeated member name.
+
+    RFC 8785 canonicalises a JSON value, and a document whose objects repeat a member
+    name has no single value to canonicalise, so it is not valid JCS input (§5.1). A
+    parser keeps one occurrence and reports nothing, which is why this reads the pairs
+    instead of the parsed value.
+    """
+    found = []
+
+    def hook(pairs, path=None):
+        names = [name for name, _ in pairs]
+        for name in sorted({n for n in names if names.count(n) > 1}):
+            found.append(name)
+        return dict(pairs)
+
+    try:
+        json.loads(raw_content, object_pairs_hook=hook)
+    except (json.JSONDecodeError, ValueError):
+        return []
+    return sorted(set(found))
+
+
 def classify_filter_key(key):
     """Classify a §5.3.1 filter key as (kind, detail).
 
@@ -608,6 +631,18 @@ class ConformanceTester:
         except json.JSONDecodeError as e:
             self.add_error(f"Malformed JSON in manifest: {e}")
             return False
+
+        # 1a. JCS input (§5.1). json.loads keeps the last occurrence of a repeated member
+        # and says nothing, which is what a consumer does, so the duplicate is found by
+        # parsing a second time with a hook that sees every pair. The other two ways a
+        # document fails the requirement, a string that is not valid Unicode and a number
+        # JCS cannot serialise, are not checked here (§D.2).
+        for path in duplicate_member_paths(raw_content):
+            self.add_error(
+                f"Duplicate member name at '{path}': the document is not valid JCS input (§5.1), "
+                "so a consumer MAY reject it and two consumers that accept it can disagree "
+                "about which value the member holds"
+            )
 
         # 2. Strict JSON Schema Validation
         schema_passed = self.run_json_schema_validation(data)
