@@ -39,8 +39,7 @@
           "description": "Reference to the full artifact document. Mutually exclusive with `data`."
         },
         "data": {
-          "type": "object",
-          "description": "The complete artifact document, inline. Mutually exclusive with `url`."
+          "description": "The complete artifact document, inline, read as the entry's `type` says to read it. Mutually exclusive with `url`. Any JSON value, as the catalog entry defines it (§4, §D.1): an object for a JSON artifact such as an agent card, and a string for a text artifact such as `application/agent-skills+md`, which a type constrained to objects could not carry."
         },
         "representativeQueries": {
           "type": "array",
@@ -77,6 +76,14 @@
             "type": ["string", "number", "boolean", "null"]
           }
         },
+        "publisher": {
+          "$ref": "#/$defs/Publisher",
+          "description": "The entity responsible for the artifact, as the catalog entry defines it (§4, §D.1). ARD does not require the member, and the derived filter key `publisher` reads the identifier's URN publisher domain rather than this object (§5.3.1)."
+        },
+        "digest": {
+          "type": "string",
+          "description": "Digest of the artifact the entry describes, as the catalog entry defines it (§4, §D.1). The digest of a trust manifest's subject is `trustManifests[].subject.digest` instead."
+        },
         "trustManifests": {
           "type": "array",
           "description": "Trust manifests for the artifact, each attributed to one contributor (§4.5). Order carries no trust or precedence, and an absent array is equivalent to an empty one.",
@@ -85,6 +92,26 @@
       },
       "additionalProperties": true,
       "$comment": "additionalProperties is intentionally true. Terms drawn from namespaces declared in the entry's @context (e.g. okf:taxonomy) are valid and become filter dimensions. Constraining this to false would defeat the namespace extension mechanism."
+    },
+    "Publisher": {
+      "type": "object",
+      "description": "The entity responsible for the artifact. The member list is the `Publisher` rule of spec/schemas/ai-catalog.cddl at the pinned version (§D.1), where `identifier` and `displayName` are both required, so an entry carrying a publisher object without a display name is rejected by the grammar and must be rejected here too. additionalProperties stays true, as the pinned rule carries a trailing wildcard.",
+      "required": ["identifier", "displayName"],
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "description": "A verifiable identifier for the publisher organization."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The publisher's display name."
+        },
+        "identityType": {
+          "type": "string",
+          "description": "How the identifier is to be read, for example a domain or a DID method."
+        }
+      },
+      "additionalProperties": true
     },
     "ArdEntry": {
       "description": "A complete ARD entry, as published. Requires the discovery-critical terms and exactly one of url/data.",
@@ -125,6 +152,22 @@
         "entries": {
           "type": "array",
           "items": { "$ref": "#/$defs/ArdEntry" }
+        },
+        "signature": {
+          "type": "object",
+          "description": "Detached signature over the whole document, as the `AICatalog` rule of spec/schemas/ai-catalog.cddl defines it (§D.1). The member list is the `Signature` rule and is closed there, so a document carrying a member not named here is rejected by the grammar. ARD defines no verification procedure for it and reads nothing from it; a registry verifying a document's signature follows the framework the signature names, as it does for a trust manifest (§4.5.2).",
+          "required": ["signer", "profile", "issuedAt", "jws"],
+          "properties": {
+            "signer": { "type": "string" },
+            "profile": { "type": "string" },
+            "issuedAt": { "type": "string", "format": "date-time" },
+            "expiresAt": { "type": "string", "format": "date-time" },
+            "jws": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "additionalSignatures": {
+          "description": "Further signatures over the whole document, for a countersigning or multi-party scheme, typed as any value by the `AICatalog` rule (§D.1)."
         }
       },
       "additionalProperties": true

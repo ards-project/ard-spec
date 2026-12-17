@@ -40,14 +40,20 @@ MEMBER = re.compile(r'^(\?\s*)?"?([@\w]+)"?\s*(?:\^\s*)?(?::|=>)\s*(.*?),?$')
 # E2 is closed. It recorded ArdEntry.required listing displayName where CatalogEntry
 #    has it optional; ARD's requirement is SHOULD (§4.2) and ArdEntry.required no
 #    longer lists it, so the two sides agree and there is nothing left to declare.
-# E3 publisher, digest, extensions: named by CatalogEntry and so reachable through
-#    the unwrap, not enumerated by ard-entry.schema.json. `trustManifests` left E3
-#    when ARD adopted the contributor model and the schema began enumerating it.
-#    EntryFields sets
-#    additionalProperties: true, so the JSON Schema admits them as unconstrained
-#    extras; the two files differ in what they describe, not in what they accept.
+# E3 extensions: named by CatalogEntry and so reachable through the unwrap, not
+#    enumerated by ard-entry.schema.json. EntryFields sets additionalProperties: true,
+#    so the JSON Schema admits the member as an unconstrained extra, and the catalog
+#    rule types it as a map of text to any, which constrains nothing the JSON Schema
+#    would catch. ARD's own namespaced terms sit at the top level under the entry's
+#    `@context`, so an ARD publisher writes nothing here.
+#    `publisher` and `digest` left E3 when the schema began enumerating them, with
+#    Publisher requiring identifier and displayName as the pinned rule does; before
+#    that, a publisher object carrying no displayName and a numeric digest passed the
+#    JSON Schema while the grammar rejected them, so the two files answered differently
+#    about one document. `trustManifests` left E3 earlier, when ARD adopted the
+#    contributor model.
 ENTRY_EXCEPTIONS = {
-    "catalog_only_members": ("E3", ["digest", "extensions", "publisher"]),
+    "catalog_only_members": ("E3", ["extensions"]),
 }
 
 
@@ -170,6 +176,22 @@ class SchemaConsistencyTests(unittest.TestCase):
         self.assertTrue(
             SCHEMA["EntryFields"].get("additionalProperties") is True,
             "EntryFields is no longer open, so E3's extras would now be rejected",
+        )
+
+    def test_inline_data_is_any_json_value_on_both_sides(self):
+        # CatalogEntry types data as `any`, and the entry schema constrained it to an
+        # object, so an entry whose type is a text media type and whose data is the text
+        # failed the schema and passed the grammar. `application/agent-skills+md` is in
+        # the tool's own discovery type list, so that entry is one ARD invites.
+        # Restoring "type": "object" to the schema fails here. data sits inside
+        # CatalogEntry's group choice, so it is read from the rule text and not from
+        # the member map _members builds.
+        choice = re.search(r"^\s*\(url: text // data: (\w+)\),", AI_CATALOG_CDDL, re.M)
+        self.assertIsNotNone(choice, "CatalogEntry no longer carries the url/data group choice")
+        self.assertEqual(choice.group(1), "any")
+        self.assertIsNone(
+            SCHEMA["EntryFields"]["properties"]["data"].get("type"),
+            "the entry schema constrains inline data again, so a text artifact cannot be carried inline",
         )
 
     def test_result_requirements_match_catalog_entry(self):

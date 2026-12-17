@@ -28,6 +28,8 @@ ard-manifest = {
   ? specVersion: tstr,
   ? host: HostInfo,
   entries: [* ard-entry],
+  ? signature: Signature,
+  ? additionalSignatures: any,
   * tstr => any
 }
 
