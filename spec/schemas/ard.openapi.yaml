@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agentic Resource Discovery Registry API
-  version: 0.5.0
+  version: 1.0.0
   description: |
     Universal federated discovery API specification for AI agents, tools, and capabilities.
     Allows LLM orchestrators to semantically search and discover registries for relevant capabilities
