@@ -1,0 +1,32 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:tools.example.com:invoice-reader:mcp",
+      "displayName": "Invoice Reader",
+      "type": "application/mcp-server-card+json",
+      "url": "https://tools.example.com/mcp/invoice-reader.json",
+      "description": "Reads uploaded invoices and returns structured line items.",
+      "representativeQueries": [
+        "extract the line items from this invoice",
+        "what is the total on the attached invoice"
+      ],
+      "trustManifests": [
+        {
+          "contributor": "did:web:tools.example.com"
+        },
+        {
+          "contributor": "did:web:observer.example",
+          "attestations": [
+            {
+              "type": "observed-conduct",
+              "uri": "https://observer.example/records/tools.example.com/2026-12-03.json",
+              "digest": "sha256:ce1c8b2d64cd89661e6dad13e7b7387fde36a25ba876d0ee002a5182cbe9fc2a",
+              "description": "A signed record of what the endpoint served to several agent identities, observed by a third party from its own network."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
