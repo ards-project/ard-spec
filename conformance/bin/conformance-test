@@ -480,6 +480,21 @@ def classify_media_type(media_type):
 
     if base_media_type in STANDARD_BASE_MEDIA_TYPES:
         expected_parameters = STANDARD_PARAMETERS_BY_BASE[base_media_type]
+        if expected_parameters and not any(
+            name in expected_parameters for name, _ in parameters
+        ):
+            # §3.3 keeps type open: text/markdown without a profile is an ordinary
+            # Markdown document, and only the profile makes it an Agent Skill.
+            standard_form = next(
+                media_type
+                for media_type in STANDARD_MEDIA_TYPES
+                if parse_media_type(media_type)[0] == base_media_type
+            )
+            return (
+                "info",
+                f"Media type '{media_type}' is not a standard discovery type. "
+                f"If the entry is meant to be an Agent Skill, use '{standard_form}'.",
+            )
         actual_parameters = dict(parameters)
         missing_parameters = [
             f"{name}={value}"

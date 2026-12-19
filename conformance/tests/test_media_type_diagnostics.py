@@ -197,8 +197,30 @@ class MediaTypeDiagnosticTests(unittest.TestCase):
         self.assertIn("unrecognized parameters: charset", line)
         self.assertNotIn("unrecognized parameters: charset, profile", line)
 
-    def test_profiled_standard_type_without_profile_reports_missing_parameter(self):
+    def test_bare_markdown_is_informational(self):
+        """§3.3: bare text/markdown is plain documentation, not a skill missing its profile."""
         media_type = "text/markdown"
+
+        result = _run_media_types((media_type,))
+
+        self.assert_passed(result)
+        self.assertEqual(_summary_counts(result.stdout), (0, 1))
+        line = _line_containing(result.stdout, media_type)
+        self.assertNotIn("⚠", line)
+        self.assertNotIn("missing required parameters", line)
+        self.assertIn('text/markdown; profile="urn:air:agent-skills"', line)
+
+    def test_markdown_with_charset_and_no_profile_is_informational(self):
+        media_type = "text/markdown; charset=utf-8"
+
+        result = _run_media_types((media_type,))
+
+        self.assert_passed(result)
+        self.assertEqual(_summary_counts(result.stdout), (0, 1))
+        self.assertNotIn("⚠", _line_containing(result.stdout, media_type))
+
+    def test_profiled_standard_type_with_wrong_profile_reports_missing_parameter(self):
+        media_type = 'text/markdown; profile="urn:air:other"'
 
         result = _run_media_types((media_type,))
 
@@ -209,7 +231,6 @@ class MediaTypeDiagnosticTests(unittest.TestCase):
             'missing required parameters: profile="urn:air:agent-skills"',
             line,
         )
-        self.assertNotIn("unrecognized parameters", line)
 
     def test_application_extension_media_types_are_informational(self):
         result = _run_media_types(EXTENSION_MEDIA_TYPES)
