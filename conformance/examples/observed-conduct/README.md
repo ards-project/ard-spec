@@ -31,10 +31,12 @@ ok    client is Bytespider (never observed)        NOT COVERED
 1. finds the record by its digest among the files here (content-addressed, no network);
 2. checks that the manifest's `contributor` is the issuer the record names, and that the signing key is one `issuer-keys.data` pins for that issuer. A valid signature by any other key is rejected;
 3. verifies the Ed25519 signature;
-4. checks that the signed record's identifier and artifact type match the entry, and that its vantage matches the one the entry presents: a manifest whose `contributor` does not denote the publisher domain (§4.5.1) presents a third party's observation, so the record must say `independently-observed`;
-5. checks expiry;
+4. checks that the signed record's identifier and artifact type match the entry, and that its vantage matches the one the entry presents: a manifest whose `contributor` does not denote the publisher domain (§4.5.1) presents a third party's observation, so the record must say `independently-observed`. Only the same domain denotes the publisher: a subdomain of it does not align;
+5. checks expiry. The record is current only while `now` is before `expiresAt`; at that exact moment it is expired;
 6. checks that the record observed the artifact revision the client holds;
-7. when the client names the agent asking (`--agent`), checks that the record observed that identity. An identity the observer never tested is **NOT COVERED**: no observation is not the same as a clean result.
+7. when the client names the agent asking (`--agent`), checks that the record observed that identity. An identity the observer never tested is **NOT COVERED**: no observation is not the same as a clean result. Agent names are compared exactly, including case.
+
+The checker runs the steps in this order and reports the first one that fails, so each case has one expected result. The order does not change whether a client may rely on the record: it may only when every step passes.
 
 Four of the nine cases must be rejected, and one is not covered. The four rejected manifests still pass `conformance-test manifest`, because each is structurally valid and wrong only in what it claims. That is the gap this check covers.
 
