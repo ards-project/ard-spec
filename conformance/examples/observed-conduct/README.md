@@ -23,13 +23,21 @@ ok    record about a different artifact type       REJECT: type
 ok    signed by a key the issuer does not publish  REJECT: key
 ok    client is ClaudeBot (observed)               APPLIES
 ok    client is Bytespider (never observed)        NOT COVERED
-9 of 9 cases gave the expected result
+ok    record about another entry of the same type  REJECT: identifier
+ok    record under another contributor             REJECT: issuer
+ok    observer on a subdomain of the publisher     APPLIES
+ok    a character outside ASCII in the record      APPLIES
+ok    at the exact moment of expiry                EXPIRED
+ok    revision B, after expiry                     EXPIRED
+ok    client is Bytespider, after expiry           EXPIRED
+ok    client is claudebot (another case)           NOT COVERED
+17 of 17 cases gave the expected result
 ```
 
 `check.py --all` first checks its own Ed25519 code against RFC 8032 test 1, then exits 0 only if every case in `cases.data` gives its expected result. For each case it:
 
 1. finds the record by its digest among the files here (content-addressed, no network);
-2. checks that the manifest's `contributor` is the issuer the record names, and that the signing key is one `issuer-keys.data` pins for that issuer. A valid signature by any other key is rejected;
+2. checks that the manifest's `contributor` is the issuer the record names, and that the signing key is one `issuer-keys.data` (or the key file that the case names) pins for that issuer. A valid signature by any other key is rejected;
 3. verifies the Ed25519 signature;
 4. checks that the signed record's identifier and artifact type match the entry, and that its vantage matches the one the entry presents: a manifest whose `contributor` does not denote the publisher domain (§4.5.1) presents a third party's observation, so the record must say `independently-observed`. Only the same domain denotes the publisher: a subdomain of it does not align;
 5. checks expiry. The record is current only while `now` is before `expiresAt`; at that exact moment it is expired;
@@ -38,7 +46,9 @@ ok    client is Bytespider (never observed)        NOT COVERED
 
 The checker runs the steps in this order and reports the first one that fails, so each case has one expected result. The order does not change whether a client may rely on the record: it may only when every step passes.
 
-Four of the nine cases must be rejected, and one is not covered. The four rejected manifests still pass `conformance-test manifest`, because each is structurally valid and wrong only in what it claims. That is the gap this check covers.
+Six of the seventeen cases must be rejected, and two are not covered. The six rejected manifests still pass `conformance-test manifest`, because each is structurally valid and wrong only in what it claims. That is the gap this check covers.
+
+The last eight cases each catch one shortcut that the first nine let through: not comparing the record's identifier with the entry's, not comparing its issuer with the contributor, taking a subdomain for the publisher, escaping characters outside ASCII in the signed text, accepting the record at the moment it expires, checking the revision or the agent before the expiry, and comparing agent names without case.
 
 ## What the record shows
 
@@ -69,9 +79,11 @@ The signature covers a fixed prefix followed by the record without its `signatur
 | `ard.json` | The entry. It passes `conformance-test manifest`. |
 | `observation.data` | The signed record (JSON). Its SHA-256 is the attestation `digest`. |
 | `issuer-keys.data` | The pinned issuer key, plus a statement of exactly what is signed. |
+| `ard-subdomain-observer.json`, `observation-subdomain-observer.data`, `issuer-keys-subdomain.data` | An observer on a subdomain of the publisher, with its record and its own key file. |
+| `ard-non-ascii.json`, `observation-non-ascii.data` | A record with a character outside ASCII. |
 | `card-rev-a.data`, `card-rev-b.data` | Two revisions of the artifact at one URL. |
-| `negative/` | Four entries with their records: edited after signing, vantage contradicted, wrong artifact type, signed by an unpinned key. |
-| `cases.data` | The nine cases and their expected results. |
+| `negative/` | Six entries with their records: edited after signing, vantage contradicted, wrong artifact type, signed by an unpinned key, about another entry, and under another contributor (which cites `observation.data`). |
+| `cases.data` | The seventeen cases and their expected results. |
 | `check.py` | The checker. |
 | `ed25519_min.py` | RFC 8032 Ed25519 in the standard library. `check.py --all` checks it against RFC 8032 test 1 before the cases. |
 | `make_fixture.py` | Regenerates every file. |

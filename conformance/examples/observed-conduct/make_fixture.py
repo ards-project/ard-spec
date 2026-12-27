@@ -45,7 +45,7 @@ def signed(record):
 PUBLISHER = "did:web:tools.example.com"
 
 
-def entry(digest):
+def entry(digest, contributor=ISSUER):
     # ARD 1.0 (§4.5): trustManifests is an array, each manifest attributed to one contributor.
     # The publisher's own manifest and the observer's manifest sit side by side. The attestation
     # member list is closed (§D.1), so the issuer is the observer manifest's contributor and the
@@ -59,7 +59,7 @@ def entry(digest):
         "representativeQueries": ["extract the line items from this invoice", "what is the total on the attached invoice"],
         "trustManifests": [
             {"contributor": PUBLISHER},
-            {"contributor": ISSUER,
+            {"contributor": contributor,
              "attestations": [{
                  "type": "observed-conduct",
                  "uri": "https://observer.example/records/tools.example.com/2026-12-03.json",
@@ -127,6 +127,26 @@ foreign["signature"] = {"alg": "Ed25519", "kid": "observer-example-test-2",
                         "value": b64u(ed.sign(OTHER_SEED, PREFIX + canon(body)))}
 write("negative/ard-unpinned-key.json", entry(write("negative/observation-unpinned-key.data", foreign)))
 
+# Negative 5: a validly signed record about another entry of the same type and publisher.
+elsewhere = copy.deepcopy(body)
+elsewhere["subject"]["identifier"] = "urn:air:tools.example.com:receipt-reader:mcp"
+write("negative/ard-other-entry.json", entry(write("negative/observation-other-entry.data", signed(elsewhere))))
+
+# Negative 6: observer.example's own record, unchanged, under a manifest that somebody else contributes.
+write("negative/ard-other-contributor.json", entry(write("observation.data", record), "did:web:other-observer.example"))
+
+# A subdomain does not denote the publisher (section 4.5.1), so its record is a third party's observation. This observer
+# signs with the same test key and has a key file of its own, which the case names.
+SUBDOMAIN = "did:web:status.tools.example.com"
+write("issuer-keys-subdomain.data", {
+    "issuer": SUBDOMAIN,
+    "note": "TEST KEY for this example only, the same one as in issuer-keys.data.",
+    "keys": [{"kid": KID, "kty": "OKP", "crv": "Ed25519", "x": b64u(ed.public_key(SEED))}]})
+write("ard-subdomain-observer.json", entry(write("observation-subdomain-observer.data", signed(dict(body, issuer=SUBDOMAIN))), SUBDOMAIN))
+
+# The signed content is UTF-8. A checker that escapes other characters rebuilds other bytes and rejects this record.
+write("ard-non-ascii.json", entry(write("observation-non-ascii.data", signed(dict(body, method=body["method"] + " Caf\u00e9.")))))
+
 write("cases.data", {"cases": [
     {"name": "revision A, before expiry", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "APPLIES"},
     {"name": "revision B, before expiry", "entry": "ard.json", "artifact": "card-rev-b.data", "now": "2026-12-03T20:00:00Z", "expect": "DOES NOT APPLY"},
@@ -136,5 +156,13 @@ write("cases.data", {"cases": [
     {"name": "record about a different artifact type", "entry": "negative/ard-wrong-type.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "REJECT: type"},
     {"name": "signed by a key the issuer does not publish", "entry": "negative/ard-unpinned-key.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "REJECT: key"},
     {"name": "client is ClaudeBot (observed)", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "agent": "ClaudeBot", "expect": "APPLIES"},
-    {"name": "client is Bytespider (never observed)", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "agent": "Bytespider", "expect": "NOT COVERED"}]})
+    {"name": "client is Bytespider (never observed)", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "agent": "Bytespider", "expect": "NOT COVERED"},
+    {"name": "record about another entry of the same type", "entry": "negative/ard-other-entry.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "REJECT: identifier"},
+    {"name": "record under another contributor", "entry": "negative/ard-other-contributor.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "REJECT: issuer"},
+    {"name": "observer on a subdomain of the publisher", "entry": "ard-subdomain-observer.json", "keys": "issuer-keys-subdomain.data", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "APPLIES"},
+    {"name": "a character outside ASCII in the record", "entry": "ard-non-ascii.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "expect": "APPLIES"},
+    {"name": "at the exact moment of expiry", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-04T17:05:00Z", "expect": "EXPIRED"},
+    {"name": "revision B, after expiry", "entry": "ard.json", "artifact": "card-rev-b.data", "now": "2026-12-05T00:00:00Z", "expect": "EXPIRED"},
+    {"name": "client is Bytespider, after expiry", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-05T00:00:00Z", "agent": "Bytespider", "expect": "EXPIRED"},
+    {"name": "client is claudebot (another case)", "entry": "ard.json", "artifact": "card-rev-a.data", "now": "2026-12-03T20:00:00Z", "agent": "claudebot", "expect": "NOT COVERED"}]})
 print("fixture written")

@@ -3,7 +3,7 @@
 
 Standard library only, no network. The record is found by its digest among the files
 in this folder (content-addressed), and its signature is checked against the pinned
-key in issuer-keys.data.
+key in issuer-keys.data, or in the key file that a case names.
 
   python3 check.py --all
       runs every case in cases.data and exits 0 only if each gives its expected result
@@ -58,7 +58,7 @@ def contributor_domain(contributor):
     return None
 
 
-def check(entry_file, artifact_file, now, agent=None):
+def check(entry_file, artifact_file, now, agent=None, keys_file="issuer-keys.data"):
     entry = json.loads((here / entry_file).read_text())["entries"][0]
     # ARD 1.0 (§4.5): the record is cited by an attestation in one of the entry's trust manifests.
     found = [(m, a) for m in entry.get("trustManifests", []) for a in m.get("attestations", [])
@@ -67,7 +67,7 @@ def check(entry_file, artifact_file, now, agent=None):
         return "REJECT: no observed-conduct attestation"
     manifest, att = found[0]
     contributor = manifest.get("contributor")
-    keys = json.loads((here / "issuer-keys.data").read_text())
+    keys = json.loads((here / keys_file).read_text())
 
     # 1. The record the attestation points to, found by its digest.
     rec_file = find_by_digest(att["digest"])
@@ -120,6 +120,7 @@ ap.add_argument("--entry")
 ap.add_argument("--artifact")
 ap.add_argument("--now")
 ap.add_argument("--agent", help="the agent identity asking, e.g. GPTBot")
+ap.add_argument("--keys", default="issuer-keys.data", help="the pinned issuer keys")
 a = ap.parse_args()
 
 if a.all:
@@ -134,7 +135,7 @@ if a.all:
     cases = json.loads((here / "cases.data").read_text())["cases"]
     bad = 0
     for c in cases:
-        got = check(c["entry"], c["artifact"], c["now"], c.get("agent"))
+        got = check(c["entry"], c["artifact"], c["now"], c.get("agent"), c.get("keys", "issuer-keys.data"))
         ok = got == c["expect"]
         bad += not ok
         print(("ok  " if ok else "FAIL") + "  " + c["name"].ljust(45) + got + ("" if ok else "   (expected " + c["expect"] + ")"))
@@ -143,6 +144,6 @@ if a.all:
 
 if not (a.entry and a.artifact and a.now):
     ap.error("give --all, or --entry, --artifact and --now")
-res = check(a.entry, a.artifact, a.now, a.agent)
+res = check(a.entry, a.artifact, a.now, a.agent, a.keys)
 print(res)
 sys.exit(0 if res == "APPLIES" else 1)
