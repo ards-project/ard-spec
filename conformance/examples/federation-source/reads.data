@@ -1,0 +1,13 @@
+{
+  "note": "Which registry fetched which publisher manifest, and when. In a live federation each registry knows only its own reads; the fixture writes them down so the expected result is checkable.",
+  "reads": [
+    {
+      "registry": "https://registry-a.example/ard/",
+      "manifest": "https://tools.example.com/.well-known/ard.json",
+      "identifiers": [
+        "urn:air:tools.example.com:invoice-reader:mcp"
+      ],
+      "at": "2026-12-03T17:00:00Z"
+    }
+  ]
+}

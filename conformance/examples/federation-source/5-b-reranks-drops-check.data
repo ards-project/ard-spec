@@ -1,0 +1,12 @@
+{
+  "results": [
+    {
+      "identifier": "urn:air:tools.example.com:invoice-reader:mcp",
+      "displayName": "Invoice Reader",
+      "type": "application/mcp-server-card+json",
+      "url": "https://tools.example.com/mcp/invoice-reader.json",
+      "score": 74,
+      "source": "https://registry-b.example/ard/"
+    }
+  ]
+}
