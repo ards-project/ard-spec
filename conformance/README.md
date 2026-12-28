@@ -85,6 +85,7 @@ When checking an ARD manifest (`ard.json`), the tool executes the following vali
 * **Media Type Diagnostics**:
   * Accepts the standard discovery media types without a diagnostic.
   * Warns clearly when a standard discovery type is missing required parameters or carries unrecognized parameters.
+  * Reports `text/markdown` without a `profile` as informational: under §3.3 it is ordinary Markdown, and only `profile="urn:air:agent-skills"` makes it an Agent Skill.
   * Reports well-formed, unrecognized `application/*` extension types as informational. ARD's `type` term is intentionally open, so extension types do not require registration in the conformance tool.
   * Warns when the deprecated `application/mcp-server+json` form from **ADR-0008** is used and names `application/mcp-server-card+json` as its replacement.
   * Gives a distinct syntax warning for malformed media types.
