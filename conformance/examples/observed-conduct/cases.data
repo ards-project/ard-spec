@@ -64,6 +64,65 @@
       "now": "2026-12-03T20:00:00Z",
       "agent": "Bytespider",
       "expect": "NOT COVERED"
+    },
+    {
+      "name": "record about another entry of the same type",
+      "entry": "negative/ard-other-entry.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: identifier"
+    },
+    {
+      "name": "record under another contributor",
+      "entry": "negative/ard-other-contributor.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "REJECT: issuer"
+    },
+    {
+      "name": "observer on a subdomain of the publisher",
+      "entry": "ard-subdomain-observer.json",
+      "keys": "issuer-keys-subdomain.data",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "APPLIES"
+    },
+    {
+      "name": "a character outside ASCII in the record",
+      "entry": "ard-non-ascii.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-03T20:00:00Z",
+      "expect": "APPLIES"
+    },
+    {
+      "name": "at the exact moment of expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-04T17:05:00Z",
+      "expect": "EXPIRED"
+    },
+    {
+      "name": "revision B, after expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-b.data",
+      "now": "2026-12-05T00:00:00Z",
+      "expect": "EXPIRED"
+    },
+    {
+      "name": "client is Bytespider, after expiry",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-05T00:00:00Z",
+      "agent": "Bytespider",
+      "expect": "EXPIRED"
+    },
+    {
+      "name": "client is claudebot (another case)",
+      "entry": "ard.json",
+      "artifact": "card-rev-a.data",
+      "now": "2026-12-03T20:00:00Z",
+      "agent": "claudebot",
+      "expect": "NOT COVERED"
     }
   ]
 }
