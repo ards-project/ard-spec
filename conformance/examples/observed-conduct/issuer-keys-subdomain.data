@@ -1,0 +1,12 @@
+{
+  "issuer": "did:web:status.tools.example.com",
+  "note": "TEST KEY for this example only, the same one as in issuer-keys.data.",
+  "keys": [
+    {
+      "kid": "observer-example-test-1",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "sTZMCuIonYvVJzEujeNNbd0P_26EhoHG-djah-kEmZA"
+    }
+  ]
+}

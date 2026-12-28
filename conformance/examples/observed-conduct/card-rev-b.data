@@ -1,0 +1,11 @@
+{
+  "name": "invoice-reader",
+  "version": "1.5.0",
+  "endpoint": "https://tools.example.com/mcp",
+  "description": "Reads uploaded invoices and returns structured line items.",
+  "tools": [
+    "extract_line_items",
+    "get_invoice_total",
+    "submit_payment"
+  ]
+}
