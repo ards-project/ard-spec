@@ -931,6 +931,33 @@ class ConformanceTester:
             f"in-page markup, an Agentmap directive, or DNS (§5.1).")
         return None, None
 
+    def check_returned_entry(self, entry, label, section):
+        """Checks what a registry must return for one entry.
+
+        A Search result (§5.3.2) and a List item (§5.3.4) are both entries, so each
+        carries 'identifier', 'type' and exactly one of 'url' or 'data'. A dropped
+        'version' or 'updatedAt' cannot be seen from the response, and a registry
+        MAY omit the other terms. Returns False when `entry` is not an object, so
+        nothing more can be read from it.
+        """
+        if not isinstance(entry, dict):
+            self.add_error(f"[{label}] Is not a JSON object ({section}).")
+            return False
+
+        for term in ("identifier", "type"):
+            if not entry.get(term):
+                self.add_error(f"[{label}] Missing required '{term}' ({section}).")
+
+        # Presence, not truthiness: 'data' may be any JSON value.
+        if "url" in entry and "data" in entry:
+            self.add_error(f"[{label}] Carries both 'url' and 'data'; exactly one is required ({section}).")
+        elif "url" not in entry and "data" not in entry:
+            self.add_error(f"[{label}] Carries neither 'url' nor 'data'; exactly one is required ({section}).")
+
+        if not entry.get("displayName"):
+            print_bullet(f"[{label}] Omits 'displayName' (permitted; {section}).")
+        return True
+
     def validate_registry(self, registry_base_url, request_headers=None):
         print_header(f"Validating Agent Registry: {registry_base_url}")
         base_url = registry_base_url.rstrip('/')
@@ -949,8 +976,12 @@ class ConformanceTester:
                     # Check schema conformance
                     if not isinstance(data, dict) or "items" not in data:
                         self.add_error("GET /agents response is not a valid paginated object. Missing 'items' array.")
+                    elif not isinstance(data["items"], list):
+                        self.add_error("GET /agents response 'items' is not a JSON array.")
                     else:
-                        print_success(f"GET /agents response contains valid 'items' list ({len(data.get('items', []))} items).")
+                        print_success(f"GET /agents response contains an 'items' list ({len(data['items'])} items).")
+                        for idx, item in enumerate(data["items"]):
+                            self.check_returned_entry(item, f"Item #{idx}", "§5.3.4")
                 else:
                     self.add_warning(f"GET /agents returned unexpected status: {response.status}")
         except urllib.error.HTTPError as e:
@@ -1003,7 +1034,9 @@ class ConformanceTester:
                         
                         for idx, item in enumerate(results):
                             label = f"Result #{idx}"
-                            
+                            if not self.check_returned_entry(item, label, "§5.3.2"):
+                                continue
+
                             score = item.get("score")
                             if score is None:
                                 self.add_error(f"[{label}] Missing required SearchResultItem field 'score'.")
@@ -1013,17 +1046,6 @@ class ConformanceTester:
                             source = item.get("source")
                             if not source:
                                 self.add_error(f"[{label}] Missing required SearchResultItem field 'source'.")
-                                
-                            # In a response, only 'identifier' is required (§5.3.2).
-                            # A registry MAY omit any other term; 'identifier' names
-                            # the authoritative entry.
-                            ident = item.get("identifier")
-                            if not ident:
-                                self.add_error(f"[{label}] Result is missing required 'identifier'.")
-
-                            for optional_term in ("displayName", "type"):
-                                if not item.get(optional_term):
-                                    print_bullet(f"[{label}] Omits '{optional_term}' (permitted; results carry only what selection needs).")
                 else:
                     self.add_error(f"POST /search returned unexpected HTTP status: {response.status}")
         except urllib.error.HTTPError as e:
